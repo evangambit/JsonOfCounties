@@ -13,14 +13,19 @@ An example entry:
     "name": "waukesha county",
     "fips": "55133",
     "state": "WI",
-    "land_area": 1423.675192,
-    "area": 1503.52665,
-    "longitude": -88.3041411471765,
-    "latitude": 43.01843887416162,
+    "land_area (km^2)": 1423.787374,
+    "area (km^2)": 1503.587314,
+    "longitude (deg)": -88.30414114748967,
+    "latitude (deg)": 43.01843887392968,
     "noaa": {
-      "prcp": 35.03,
-      "snow": 39.5,
-      "temp": 46.53333333333333
+      "prcp": 36.4,
+      "snow": 38.2,
+      "temp": 46.8,
+      "altitude": 259.1,
+      "temp-jan": 19.7,
+      "temp-apr": 45.2,
+      "temp-jul": 71.3,
+      "temp-oct": 50.0
     },
     "zip-codes": [
       "53186",
@@ -29,115 +34,81 @@ An example entry:
       "53187"
     ],
     "race": {
-      "non_hispanic_white_alone_male": 0.4318527058520824,
-      "non_hispanic_white_alone_female": 0.44800568038436606,
-      "black_alone_male": 0.009233098629879416,
-      "black_alone_female": 0.008310283573892003,
-      "asian_alone_male": 0.01858247690488325,
-      "asian_alone_female": 0.01985413089624392,
-      "hispanic_male": 0.024772512481506588,
-      "hispanic_female": 0.02434450442604862
+      "non_hispanic_white_alone_male": 0.4148462405023849,
+      "non_hispanic_white_alone_female": 0.4301670621509552,
+      "black_alone_male": 0.011351597516838043,
+      "black_alone_female": 0.01102562258814506,
+      "asian_alone_male": 0.02102538290069749,
+      "asian_alone_female": 0.02283502312983869,
+      "hispanic_male": 0.03163394933007358,
+      "hispanic_female": 0.030936458857649625
     },
     "age": {
-      "0-4": 0.05157868173518919,
-      "5-9": 0.05712546821112425,
+      "0-4": 0.04676302102058915,
+      "5-9": 0.056091656479950146,
       // ...
-      "80-84": 0.022882349739484113,
-      "85+": 0.0260045819128249
+      "85+": 0.026890534742695524
     },
-    "male": 198880,
-    "female": 205318,
+    "male": 205208,
+    "female": 212002,
     "population": {
       "2010": 390028,
       "2011": 390837,
       // ...
-      "2019": 404198
+      "2025": 417210
     },
     "deaths": {
-      "suicides": 42.29,
-      "firearm suicides": 20.14,
-      "homicides": 3.95,
-      "vehicle": 31.90
+      "suicides": 42.285714285714285,
+      "firearm suicides": 20.142857142857142,
+      "homicides": 3.9523809523809526,
+      "vehicle": 31.904761904761905
     },
     "bls": {
-      "2004": {
-        "labor_force": 212347.0,
-        "employed": 203341.0,
-        "unemployed": 9006.0
-      },
-      "2008": {
-        "labor_force": 214460.0,
-        "employed": 205879.0,
-        "unemployed": 8581.0
-      },
-      "2012": {
-        "labor_force": 217605.0,
-        "employed": 205086.0,
-        "unemployed": 12519.0
-      },
-      "2016": {
-        "labor_force": 225184.0,
-        "employed": 217425.0,
-        "unemployed": 7759.0
-      }
+      "2000": { "labor_force": 210606.0, "employed": 204958.0, "unemployed": 5648.0 },
+      "2001": { "labor_force": 211507.0, "employed": 203911.0, "unemployed": 7596.0 },
+      // ...
+      "2025": { "labor_force": 222788.0, "employed": 216353.0, "unemployed": 6435.0 }
     },
+    "life-expectancy": 81.55,
     "fatal_police_shootings": {
-      "total-2017": 1.0,
-      "unarmed-2017": 0.0,
-      "firearmed-2017": 1.0,
-      "total-2018": 0.0,
-      "unarmed-2018": 0.0,
-      "firearmed-2018": 0.0,
-      "total-2019": 1.0,
-      "unarmed-2019": 0.0,
-      "firearmed-2019": 0.0
+      "total-2015": 0,
+      "unarmed-2015": 0,
+      // ...
+      "firearmed-2024": 1
     },
     "police_deaths": 0,
-    "avg_income": 72650,
+    "avg_income": 100259,
     "covid-deaths": {
-      "2020-05-04": 20,
-      "2020-05-11": 23,
+      "2020-02-01": 0,
+      "2020-03-01": 0,
       // ...
-      "2021-01-04": 344
+      "2023-07-01": 1276
     },
     "covid-confirmed": {
-      "2020-05-04": 367,
-      "2020-05-11": 409,
+      "2020-02-01": 0,
+      "2020-03-01": 0,
       // ...
-      "2021-01-04": 37600
+      "2023-07-01": 141565
     },
-    "driving": {
-      "2020-01-13": 107,
-      "2020-01-27": 107,
+    "covid-vaccination": {
+      "2021-01-01": 0.0,
+      "2021-02-01": 2.2,
       // ...
-      "2020-12-28": 100
-    },
-    "walking": {
-      "2020-01-13": 104,
-      "2020-01-27": 108,
-      // ...
-      "2020-12-28": 141
+      "2023-03-01": 72.6
     },
     "elections": {
-      "2008": {
-        "total": 232897,
-        "dem": 85339,
-        "gop": 145152
-      },
+      "2008": { "total": 232897, "dem": 85339, "gop": 145152 },
+      "2012": { "total": 241084, "dem": 77617, "gop": 161567 },
       // ...
-      "2020": {
-        "total": 267214,
-        "dem": 103906,
-        "gop": 159649
-      }
+      "2024": { "total": 274845, "dem": 108478, "gop": 162768 }
     },
     "edu": {
-      "less-than-high-school": 3.8,
-      "high-school": 22.7,
-      "some-college": 29.1,
-      "bachelors+": 44.5
-    }
-    "poverty-rate": 4.7,
+      "less-than-high-school": 2.859529998,
+      "high-school": 20.55772991,
+      "some-college": 28.64597779,
+      "bachelors+": 47.9367623
+    },
+    "poverty-rate": 5.5,
     "cost-of-living": {
       "living_wage": 14.32,
       "food_costs": 3246.0,
@@ -146,15 +117,17 @@ An example entry:
       "tax_costs": 6319.0
     },
     "industry": {
-      "Agriculture, forestry, fishing and hunting": {
-        "payroll": 942000,
-        "employees": 32
-      },
+      "Agriculture, forestry, fishing and hunting": { "payroll": 1105000, "employees": 37 },
+      "Mining, quarrying, and oil and gas extraction": { "payroll": 11901000, "employees": 132 },
       // ...
-      "Industries not classified": {
-        "payroll": 197000,
-        "employees": 6
-      }
+      "Industries not classified": { "payroll": 471000, "employees": 4 }
+    },
+    "health": {
+      "% Fair or Poor Health": 12.2,
+      "Average Number of Physically Unhealthy Days": 3.203810979,
+      "Average Number of Mentally Unhealthy Days": 4.3720322417,
+      // ...
+      "% Long Commute - Drives Alone": 29.8
     }
   },
   // ...
@@ -163,91 +136,105 @@ An example entry:
 
 ## Sources
 
-1. State geometry (location, area, etc.) comes from data.gov, specifically [here](https://catalog.data.gov/dataset/tiger-line-shapefile-2017-nation-u-s-current-county-and-equivalent-national-shapefile) (download "Shapefile Zip File").  This data is NOT included in the repository because it is 122 MB; you may download it from the source, or from Google Drive [here](https://drive.google.com/file/d/1RvdPYAx3l0wJeGwNEfDnFOZafthqS4_b/view?usp=sharing).  Regardless of where you download it from, save the corresponding directory inside the "data" directory.
+Counties are those of the Census Bureau's 2025 county list (3,144 counties and county equivalents).  In 2022 Connecticut replaced its eight counties with nine planning regions, which the Census Bureau and other federal agencies now treat as county equivalents, so Connecticut appears here as its planning regions.  Sources that predate the change (CDC deaths, life expectancy, 2008-2020 elections, COVID counts, cost of living) have no data for Connecticut.  Likewise for Chugach and Copper River Census Areas, Alaska, which replaced Valdez-Cordova Census Area in 2019.
 
-2. Population and demographics comes from the Census Bureau from a 2018 table ([here](https://www.census.gov/data/tables/time-series/demo/popest/2010s-counties-detail.html#par_textimage_1383669527)) (you need to re-encode it as utf-8).  This "United States" csv file is NOT included, as it is 154 MB, but can be downloaded from Google Drive [here](https://drive.google.com/file/d/11k-YAy4SM36jbXYUy5pylgo0mE-ZKudZ/view?usp=sharing).
+Files marked "downloaded" are too large for the repository; `download_data.py` fetches them.
 
-3. Deaths, suicides, and homicides come from the [CDC's website](https://wonder.cdc.gov/mcd.html), where you can request the totals for each county.  We manually requested totals for all deaths, suicides, firearm suicides, and homicides.  This is the source of the vast majority of missing data (marked as null in the JSON), since the CDC suppresses data from counties when there are fewer than 10 cases.  To help mitigate this, THESE METRICS ARE AVERAGED FROM 1999 TO TO 2019.  Adult obesity rates for each state also comes from the CDC [here](https://www.cdc.gov/obesity/data/prevalence-maps.html#race), though New Jersey is missing so it's obesity rate comes from [here](https://www-doh.state.nj.us/doh-shad/indicator/complete_profile/Obese.html?ListCategoryFirst=x#:~:text=The%20age%2Dadjusted%20prevalence%20of%20obesity%20among%20New%20Jersey%20adults,to%2030.6%25%20for%20U.S.%20adults.).
+1. County geometry (location, area, etc.) comes from the Census Bureau's [2025 TIGER/Line county shapefile](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html) (downloaded).  Areas are in square kilometers; the center is the centroid of the county's convex hull.
 
-4. Labor statistics comes from [here](https://www.bls.gov/lau/#cntyaa) (the BLS).
+2. Population and demographics come from the Census Bureau's county population estimates by age, sex, race and Hispanic origin for [2010-2019](https://www.census.gov/data/tables/time-series/demo/popest/2010s-counties-detail.html) and [2020-2025](https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-detail.html) (downloaded).  `population` has July 1 estimates for each year; race, sex and age are as of July 1, 2025.  Counties created after 2019 only have populations from 2020 on.
 
-5. Police shootings data comes from the [Washington Post's dataset](https://github.com/washingtonpost/data-police-shootings) and includes shootings from 2017 to 2020 (inclusive).  To convert from city (which is typically how the Washington Post reports) to county a variety of methods were used.  Of particular importance was the [City-to-County finder](http://www.stats.indiana.edu/uspr/a/place_frame.html) by [Stats Indiana](http://www.stats.indiana.edu/), which let me automatically map counties to cities.  Frequently cities belonged to several counties, in which case the shootings were distributed fractionally.  Where their tool failed (e.g. sometimes the location of a shooting is ambiguous, or wasn't in/near a large city), I was forced to determine location by hand, either from news articles or via Randy Major's [County Lines on Google Maps](https://www.randymajors.com/p/countygmap.html) page.  There are 19 shootings I still need to manually find counties for (these shootings are omitted).
+3. Deaths, suicides, and homicides come from the [CDC's website](https://wonder.cdc.gov/mcd.html), where you can request the totals for each county.  We manually requested totals for all deaths, suicides, firearm suicides, and homicides.  This is the source of the vast majority of missing data (marked as null in the JSON), since the CDC suppresses data from counties when there are fewer than 10 cases.  To help mitigate this, THESE METRICS ARE AVERAGED FROM 1999 TO 2019.  (County-level data can only be requested through the CDC's web form, so it hasn't been updated.)
 
-6. Average income comes from the BEA [here](https://apps.bea.gov/regional/downloadzip.cfm).  I don't trust the median income estimates (there are some really crazy counties...), so I only report the average income.
+4. Labor force statistics (`bls`) come from the BLS's [Local Area Unemployment Statistics](https://www.bls.gov/lau/), for 2000 through the latest year.  Through 2023 they come from the [USDA's copy](https://www.ers.usda.gov/data-products/county-level-data-sets) of the BLS data (downloaded).  From 2022 on they come from the BLS's own [county files](https://www.bls.gov/lau/tables.htm), which bls.gov doesn't let scripts download: save "Labor force data by county, YYYY annual averages" (XLSX) by hand as `data/bls/laucntyYY.xlsx`.  The USDA's copy still uses Connecticut's old counties, so Connecticut only has data for years whose BLS file is present.  The BLS's 2025 annual averages exclude October 2025, when data wasn't collected because of the federal government shutdown.
 
-7. Covid data comes from [this site](https://usafacts.org/visualizations/coronavirus-covid-19-spread-map/) on usafacts.org, who says their data comes from the CDC.  Vaccination rates [come from the CDC directly](https://data.cdc.gov/Vaccinations/COVID-19-Vaccinations-in-the-United-States-County/8xkx-amqh?fbclid=IwAR2SRG8olMOfVVz2-zCKd0Yz_24f1uQYCN6rbJxjyPhCSKZOwGWcoIMgFto) (and is not included in the repository due to its size).
+5. Police shootings come from the [Washington Post's database](https://github.com/washingtonpost/data-police-shootings) of fatal police shootings, 2015-2024 (downloaded); the Post stopped adding shootings after 2024.  Each shooting is placed in the county containing its coordinates, or, where it has none, the county or city the Post lists (cities are located with the Census Bureau's [Gazetteer files](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html)).  About 0.5% of shootings can't be placed and are left out.  "unarmed" counts shootings where the person was unarmed; "firearmed" counts those where they had a gun.  (Before December 2026 this covered 2017-2020, and shootings in cities spanning several counties were split fractionally between them.)
 
-8. Most Presidential election data comes this [github repository](https://github.com/tonmcg/US_County_Level_Election_Results_08-16/blob/master/US_County_Level_Presidential_Results_08-16.csv) which aggregates from a variety of sources, with credit to Tony McGovern, Bill Morris, The Guardian, townhall.com, and others.  Alaskan boroughs and census areas are missing, as is Kalawao County, Hawaii.
+6. Average income (per capita personal income, 2025) comes from the BEA [here](https://apps.bea.gov/regional/downloadzip.cfm).  I don't trust the median income estimates (there are some really crazy counties...), so I only report the average income.  The BEA combines some Virginia independent cities with their surrounding county; those share a value.
 
-9. The mapping from counties to zip codes is from data.world [here](https://data.world/niccolley/us-zipcode-to-county-state), specifically Nic Colley, and is in the Public Domain.
+7. Covid cases and deaths come from [USAFacts](https://usafacts.org/visualizations/coronavirus-covid-19-spread-map/), who say their data comes from the CDC, on the first of each month through July 2023, when they stopped updating.  Vaccination rates [come from the CDC directly](https://data.cdc.gov/Vaccinations/COVID-19-Vaccinations-in-the-United-States-County/8xkx-amqh) and give the percent of the population that has completed a primary vaccine series on the first of each month, from 2021 until the CDC stopped in May 2023 (downloaded; only those rows are fetched from the CDC's API).  (Before December 2026 this field mistakenly held the CDC's "completeness_pct" column, the share of vaccination records that reported a county, instead.)
 
-10. Driving mobility data comes from Apple [here](https://www.apple.com/covid19/mobility), which they released to help analyze covid-19.  (Note that these are not absolute measures of mobility, so they are not directly comparable between counties).
+8. Presidential election results come from [Tony McGovern's repository](https://github.com/tonmcg/US_County_Level_Election_Results_08-24), which aggregates from a variety of sources, with credit to Tony McGovern, Bill Morris, The Guardian, townhall.com, Fox News, and others.  2024 results are downloaded; Washington, DC's wards are added together.  Alaskan boroughs and census areas are missing (Alaska reports by house district), as is Kalawao County, Hawaii.
 
-11. Weather data comes from the NOAA (see data/noaa-weather/README.md for details).  Temperature is given in Fahrenheight and length is given in inches.  It's not clear why some regions have more snowfall than precipitation.  This would seem to suggest that either snowfall doesn't count as "precipitation" in these measurements, or they're doing something like switching between melted and unmelted measurements. Altitude is the average altitude of a weather station.  This is clearly not the same as the average altitude of the county (which I don't think is available – the USGS doesn't provide it at least) but should hopefully serve as a crude proxy.
+9. The mapping from counties to zip codes is from data.world [here](https://data.world/niccolley/us-zipcode-to-county-state), specifically Nic Colley, and is in the Public Domain.  It dates from 2018, so zip codes in Connecticut and the former Valdez-Cordova Census Area are re-assigned by their town, or else by the center of their zip code area from the Census Bureau's Gazetteer files.
 
-12. [Educational attainment and poverty-rates](https://www.ers.usda.gov/data-products/county-level-data-sets/download-data/) are from the Census Bureau but prepared by the USDA.
+10. Driving mobility data comes from Apple [here](https://www.apple.com/covid19/mobility), which they released to help analyze covid-19.  (This is no longer included in counties.json.)
 
-13. Cost of living is provided by Amy Glasmeier at https://livingwage.mit.edu/ for households with 1 adult and 0 children.  She gets her data from the Bureau of Labor Statistics.
+11. Weather data comes from NOAA's [1991-2020 U.S. Climate Normals](https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals) (see `generate_weather_data.py`).  A county's value is the average over the weather stations inside it; where no station inside it has a value, we use the station nearest the county's center.  Temperature is given in Fahrenheit and length is given in inches.  It's not clear why some regions have more snowfall than precipitation.  This would seem to suggest that either snowfall doesn't count as "precipitation" in these measurements, or they're doing something like switching between melted and unmelted measurements.  Altitude is the average elevation of the weather stations, in meters.  This is clearly not the same as the average altitude of the county (which I don't think is available – the USGS doesn't provide it at least) but should hopefully serve as a crude proxy.
 
-14. Country industry data ("data/County_Business_Patterns.csv") is from the Census Bureau from https://data.census.gov/cedsci/table?q=CBP2019.CB1900CBP&g=0100000US.050000&n=N0200.00&tid=CBP2019.CB1900CBP&hidePreview=true&nkd=EMPSZES~001,LFO~001 and is not included in the repo because it is large (44MB) but is available in Google Drive [here](https://drive.google.com/file/d/1QIDt6uNEARaNrQK0db0jrMsVgY27soWs/view?usp=sharing).
+12. [Educational attainment (2019-2023) and poverty rates (2023)](https://www.ers.usda.gov/data-products/county-level-data-sets) are from the Census Bureau but prepared by the USDA (downloaded).
 
-15. County health data from [County Health Rankings](https://www.countyhealthrankings.org) ([credits](https://www.countyhealthrankings.org/credits))
+13. Cost of living is provided by Amy Glasmeier at https://livingwage.mit.edu/ for households with 1 adult and 0 children.  She gets her data from the Bureau of Labor Statistics.  (Collected in 2021; not updated.)
 
-16. Life expectancy from the [Institute for Health Metrics and Evaluation](http://ghdx.healthdata.org/us-data) which I've copied to [this google sheet](https://docs.google.com/spreadsheets/d/14Z6waBMXiKBTRjYkCHo_HsIaXpwjVgfU/edit?usp=sharing&ouid=112327010154857432489&rtpof=true&sd=true)
+14. County industry data is the Census Bureau's 2023 [County Business Patterns](https://www.census.gov/programs-surveys/cbp.html) (downloaded), broken down by two-digit NAICS sector.  Payroll is annual, in dollars.
 
-Note that this "counties.json" does NOT contain a superset of each data source.  For instance the racial/age demographic breakdown provided by "cc-est2019-alldata.csv" is extremely specific (giving race/sex break downs for every age bucket for the last 9 years!) but we don't include all of that in counties.json.
+15. County health data is from the 2025 [County Health Rankings](https://www.countyhealthrankings.org) ([credits](https://www.countyhealthrankings.org/credits)) (downloaded).  "Violent Crime Rate" is no longer published, so it is null.  "3rd Grade Reading Score" and "3rd Grade Math Score" are average public school test scores in grade levels (3 means at grade level), which CHR takes from the [Stanford Education Data Archive](https://edopportunity.org/); they are missing where states or counties have too few results, including all of Texas for reading and Connecticut's planning regions for both.
+
+16. Life expectancy (2014) from the [Institute for Health Metrics and Evaluation](http://ghdx.healthdata.org/us-data) which I've copied to [this google sheet](https://docs.google.com/spreadsheets/d/14Z6waBMXiKBTRjYkCHo_HsIaXpwjVgfU/edit?usp=sharing&ouid=112327010154857432489&rtpof=true&sd=true)
+
+Note that this "counties.json" does NOT contain a superset of each data source.  For instance the racial/age demographic breakdown provided by "cc-est2025-alldata.csv" is extremely specific (giving race/sex break downs for every age bucket for every year!) but we don't include all of that in counties.json.
 
 Fortunately, it shouldn't be too hard for somebody with some Python experience to modify "create_json.py" to add whatever additional data they might need.
 
 ## How to (Re)Generate
 
-Run
-
 ```Bash
-# If you change fatal-police-shootings.csv or get_county_shootings.py
-$ python get_county_shootings.py
+# Downloads the inputs that aren't in the repo (about 420 MB).  Needed once.
+# It also lists the BLS files you need to save by hand (see source 4).
+$ python download_data.py
 
-# Generates living-wage.json. Takes 1.7 hours from scratch using 0.5 qps.
-$ python generate_living_wage_data.py
-
-# Generates county-health.csv. Takes 1 minute.
-$ python generate_health_data.py
-
+# Builds counties.json and counties.csv.  Takes about a minute.
 $ python create_json.py
 ```
 
-*ONLY THE LAST COMMAND* is typically required.  The output of the other commands are included in the repo (`generated/police_shootings` and `living-wage.json`), so you shouldn't have to regenerate them.
+`create_json.py` needs the Python packages `numpy`, `scipy`, `pandas`, `openpyxl`, `matplotlib`, `pyshp` and `shapely`.
+
+These are only needed to refresh their sources; their output is in the repo:
+
+```Bash
+# Generates data/noaa-weather/normals-1991-2020.csv.  Downloads about 84 MB.
+$ python generate_weather_data.py
+
+# Generates living-wage.json. Takes 1.7 hours from scratch using 0.5 qps.
+$ python generate_living_wage_data.py
+```
 
 ## APA Citations
 
 Apple. (2020, July 24). COVID‑19 - Mobility Trends Reports. COVID‑19 - Mobility Trends Reports. https://www.apple.com/covid19/mobility
 
-Bureau of Economic Analysis. (2020). BEA : Regional Economic Accounts: Download. BEA : Regional Economic Accounts. https://apps.bea.gov/regional/downloadzip.cfm
-Covid cases/deaths:
+Bureau of Economic Analysis. (2026). CAINC1: County personal income summary. BEA : Regional Economic Accounts. https://apps.bea.gov/regional/downloadzip.cfm
 
-Bureau of Labor Statistics. (2019). Local Area Unemployment Statistics Home Page. Local Area Unemployment Statistics. https://www.bls.gov/lau/#cntyaa
+Bureau of Labor Statistics. (2026). Local Area Unemployment Statistics: Labor force data by county, annual averages. https://www.bls.gov/lau/tables.htm
+
+Centers for Disease Control and Prevention. (2023). COVID-19 Vaccinations in the United States, County. https://data.cdc.gov/Vaccinations/COVID-19-Vaccinations-in-the-United-States-County/8xkx-amqh
 
 Centers for Disease Control and Prevention. (2016). Compressed Mortality, 1999-2016 Request. Centers for Disease Control and Prevention (CDC). https://wonder.cdc.gov/mcd.html
 
 Colley, N. (2020). US Zipcode to County State to FIPS Look Up. Data.World. https://data.world/niccolley/us-zipcode-to-county-state
 
-County Health Rankings & Roadmaps. (2021).  University of Wisconsin Population Health Institute  https://www.countyhealthrankings.org/about-us
+County Health Rankings & Roadmaps. (2025).  University of Wisconsin Population Health Institute  https://www.countyhealthrankings.org/about-us
 
 Glasmeier, Amy K. Living Wage Calculator. 2020. Massachusetts Institute of Technology. livingwage.mit.edu. Please describe any changes or transformations that were made to the data.
 
 Institute for Health Metrics and Evaluation.  (2014).  United States Life Expectancy and Age-specific Mortality Risk by County. http://ghdx.healthdata.org/us-data
 
-McGovern, Anthony and Morris, Bill (2016). US County Level Presidential Results. Retrieved from: https://github.com/tonmcg/US_County_Level_Election_Results_08-16
+McGovern, Anthony and Morris, Bill (2024). US County Level Presidential Results, 2008-2024. Retrieved from: https://github.com/tonmcg/US_County_Level_Election_Results_08-24
 
-US Census Bureau. (2019). TIGER/Line Shapefile, 2017, nation, U.S., Current County and Equivalent National Shapefile - Data.gov. DATA.GOV. https://catalog.data.gov/dataset/tiger-line-shapefile-2017-nation-u-s-current-county-and-equivalent-national-shapefile
+NOAA National Centers for Environmental Information. (2021). U.S. Climate Normals, 1991-2020. https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals
 
-US Census Bureau. (2018). County Population by Characteristics: 2010-2019. The United States Census Bureau. https://www.census.gov/data/tables/time-series/demo/popest/2010s-counties-detail.html#par_textimage_1383669527
+US Census Bureau. (2025). TIGER/Line Shapefiles, 2025, Counties. https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html
 
-US Census Bureau. (2019). CBP2019.CB1900CBP_data_with_overlays_2021-06-25T123104.csv.  The US Census Bureau. https://data.census.gov/cedsci/table?q=CBP2019.CB1900CBP&g=0100000US.050000&n=N0200.00&tid=CBP2019.CB1900CBP&hidePreview=true&nkd=EMPSZES~001,LFO~001
+US Census Bureau. (2025). Gazetteer Files, 2025. https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html
 
-U.S. Department of Agriculture. (2021). Educational attainment for the U.S., States, and counties, 1970-2019. The United States Department of Agriculture. https://www.ers.usda.gov/data-products/county-level-data-sets/download-data/
+US Census Bureau. (2020). County Population by Characteristics: 2010-2019. The United States Census Bureau. https://www.census.gov/data/tables/time-series/demo/popest/2010s-counties-detail.html
 
-USAFacts. (2020, August 11). US Coronavirus Cases and Deaths. USAFacts.Org. https://usafacts.org/visualizations/coronavirus-covid-19-spread-map/
+US Census Bureau. (2026). County Population by Characteristics: 2020-2025. The United States Census Bureau. https://www.census.gov/data/tables/time-series/demo/popest/2020s-counties-detail.html
 
-Washington Post. (2020). washingtonpost/data-police-shootings. GitHub. https://github.com/washingtonpost/data-police-shootings
+US Census Bureau. (2025). County Business Patterns: 2023. The United States Census Bureau. https://www.census.gov/programs-surveys/cbp.html
 
+U.S. Department of Agriculture, Economic Research Service. (2025). County-level Data Sets: education, poverty, and unemployment. https://www.ers.usda.gov/data-products/county-level-data-sets
+
+USAFacts. (2023, July 31). US Coronavirus Cases and Deaths. USAFacts.Org. https://usafacts.org/visualizations/coronavirus-covid-19-spread-map/
+
+Washington Post. (2025). Fatal Force Database 2015-2024. GitHub. https://github.com/washingtonpost/data-police-shootings

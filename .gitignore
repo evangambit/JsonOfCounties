@@ -1,0 +1,17 @@
+# Inputs fetched by download_data.py
+data/tl_2025_us_county/
+data/cc-est2019-alldata.csv
+data/cc-est2025-alldata.csv
+data/cbp23co.txt
+data/gazetteer/
+data/covid-vaccinations-monthly.csv
+data/ers-*.csv
+data/chr-analytic-data-2025.csv
+data/fatal-police-shootings-data-v2.csv
+data/2024_US_County_Level_Presidential_Results.csv
+*.part
+
+# BLS county files, saved by hand (see download_data.py)
+data/bls/*.xlsx
+
+__pycache__/

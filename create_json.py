@@ -14,6 +14,7 @@ pjoin = os.path.join
 
 from shapely import geometry
 from shapely.geometry import Point
+from shapely.strtree import STRtree
 
 import pandas as pd
 
@@ -223,12 +224,30 @@ not_states = set([
 # these cities (which the CDC keeps separate, since its
 # data goes back to 1999) to the counties the cities
 # now belong to.
-former_independent_cities_to_counties = {
-	"Virginia": {
-		"clifton forge city": "alleghany county",
-		"bedford city": "bedford county",
-	}
+#
+# Keyed by FIPS code: former city -> county it merged into.
+former_independent_city_fips_to_county_fips = {
+	"51560": "51005",  # clifton forge city, VA -> alleghany county, VA
+	"51515": "51019",  # bedford city, VA -> bedford county, VA
 }
+
+# Counties whose FIPS code changed: old code -> current code.
+kFipsRenames = {
+	# Shannon County, SD renamed to Oglala Lakota County (2015)
+	"46113": "46102",
+	# Wade Hampton Census Area, AK renamed to Kusilvak Census Area (2015)
+	"02270": "02158",
+}
+kFipsRenamesReversed = {v: k for k, v in kFipsRenames.items()}
+
+def all_fips(state=None):
+	with open('base.json', 'r') as f:
+		base = json.load(f)
+	return [
+		c['fips']
+		for state_name in base if state is None or state_name == state
+		for c in base[state_name].values()
+	]
 
 class CountyNameMerger:
 	kHardCoded = {
@@ -355,106 +374,95 @@ class CountyNameMerger:
 		with open('base.json', 'r') as f:
 			self.states = json.load(f)
 
-	def merge_state(self, state, list1, list2, allow_missing, missing):
-		if (not allow_missing) and len(missing.get(state, {})) == 0:
-			assert len(list1) == len(list2), f"{state}\n\n{sorted(list1)}\n\n{sorted(list2)}"
-			assert len(set(list1)) == len(list1)
-			assert len(set(list2)) == len(list2)
-
+	def candidate_names(self, state, name):
+		"""
+		The names in base.json that a data source's county name could refer
+		to, most likely first, e.g. "de kalb" -> ["dekalb county", ...].
+		"""
 		hardCoded = CountyNameMerger.kHardCoded.get(state, {})
+		county = name.lower()
+		if county[:3] == 'st ':
+			county = 'st. ' + county[3:]
 
-		M = {}
-
-		i = 0
-		while i < len(list1):
-			county = list1[i].lower()
-			if county[:3] == 'st ':
-				county = 'st. ' + county[3:]
-
-			if county[-19:] == ' (independent city)':
-				if county[-23:-18] != 'city ':
-					county = county[:-19] + ' city'
-				else:
-					county = county[:-19]
-
-			if county[-12:] == ' county/city':
-				county = county[:-5]
-			if county[-12:] == ' county/town':
-				county = county[:-5]
-
-			if county in hardCoded:
-				j = list2.index(hardCoded[county])
-				M[list1[i]] = list2[j]
-				del list1[i]
-				del list2[j]
-			elif county in list2:
-				j = list2.index(county)
-				M[list1[i]] = list2[j]
-				del list1[i]
-				del list2[j]
-			elif county + ' county' in list2:
-				j = list2.index(county + ' county')
-				M[list1[i]] = list2[j]
-				del list1[i]
-				del list2[j]
-			elif state == 'Louisiana' and county + ' parish' in list2:
-				j = list2.index(county + ' parish')
-				M[list1[i]] = list2[j]
-				del list1[i]
-				del list2[j]
+		if county[-19:] == ' (independent city)':
+			if county[-23:-18] != 'city ':
+				county = county[:-19] + ' city'
 			else:
-				i += 1
+				county = county[:-19]
 
-		list1.sort()
-		list2.sort()
+		if county[-12:] == ' county/city':
+			county = county[:-5]
+		if county[-12:] == ' county/town':
+			county = county[:-5]
 
-		if state not in missing:
-			assert len(list1) == 0, f"{state}\n\n{list1}\n\n{list2}"
-		else:
-			assert len([x for x in list1 if x not in missing[state]]) == 0
+		candidates = [hardCoded.get(county), county, county + ' county']
+		if state == 'Louisiana':
+			candidates.append(county + ' parish')
+		if state == 'Connecticut':
+			candidates.append(county + ' planning region')
+		if state == 'Alaska':
+			candidates += [county + suffix for suffix in [' borough', ' census area', ' city and borough', ' municipality']]
+		base_names = self.states.get(state, {})
+		return county, [c for c in candidates if c in base_names]
 
-		if not allow_missing:
-			assert len(list2) - len(missing.get(state, {})) == 0, list2
-
-		# Assert mapping is not many-to-1
-		assert len(M.values()) == len(set(M.values()))
+	def match_names(self, state, source_names, stale):
+		"""
+		Maps each county name used by a data source to the name used in
+		base.json, e.g. "de kalb" -> "dekalb county".  Every source name
+		must match a county, unless it is listed in `stale` (counties that
+		no longer exist, like Connecticut's pre-2022 counties).
+		"""
+		M = {}
+		for name in source_names:
+			county, candidates = self.candidate_names(state, name)
+			for candidate in candidates:
+				if candidate not in M.values():
+					M[name] = candidate
+					break
+			else:
+				assert name in stale or county in stale, f'{state}: no county matches "{name}"'
 
 		return M
 
-	def merge_with_fips(self, counties, missing=set()):
-		kFipsConversions = {
-			# Shannon County renamed to Oglala Lakota County
-			"46113": "46102",
+	def fips_of(self, state, name):
+		"""The FIPS code of the county called `name`, or None."""
+		_, candidates = self.candidate_names(state, name)
+		return self.states[state][candidates[0]]['fips'] if candidates else None
 
-			# kusilvak census area renamed to wade hampton census area
-			"02158": "02270",
-		}
+	def merge_with_fips(self, counties, missing=set()):
+		"""
+		Adds counties[fips] to every county in base.json.  Every county must
+		be present in `counties` unless its FIPS code is in `missing`.
+		"""
 		for state_name in self.states:
 			for county_name in self.states[state_name]:
 				county = self.states[state_name][county_name]
 				fips = county["fips"]
-				if kFipsConversions.get(fips, None) in counties:
-					fips = kFipsConversions[fips]
+				# Prefer a county's current code, but accept its old one.
+				for candidate in [kFipsRenames.get(fips, fips), fips, kFipsRenamesReversed.get(fips)]:
+					if candidate in counties:
+						fips = candidate
+						break
 				if fips in missing:
 					continue
 				self.add_to_json(county, counties[fips])
 
-	def merge(self, states, allow_missing=False, missing={}):
-		if not allow_missing:
-			assert len(states) == 51
+	def merge(self, states, allow_missing=False, missing=set(), stale={}):
+		"""
+		Like merge_with_fips, but `states` is keyed by state name and then
+		county name, e.g. { "Alabama": { "de kalb": {...} } }.
+		"""
+		matched = set()
 		for state in states:
-			M = self.merge_state(
-				state,
-				list(states[state].keys()),
-				list(self.states[state].keys()),
-				allow_missing=allow_missing,
-				missing=missing
-			)
+			M = self.match_names(state, list(states[state].keys()), stale.get(state, set()))
 			for county in M:
-				self.add_to_json(
-					self.states[state][M[county]],
-					states[state][county]
-				)
+				base = self.states[state][M[county]]
+				self.add_to_json(base, states[state][county])
+				matched.add(base['fips'])
+
+		if not allow_missing:
+			unmatched = set(all_fips()) - matched - set(missing)
+			assert len(unmatched) == 0, f'no data for {sorted(unmatched)}'
 
 	def add_to_json(self, base, addition):
 		for k in addition:
@@ -464,7 +472,7 @@ class CountyNameMerger:
 def get_geometry():
 	counties = {}
 
-	sf = shapefile.Reader(pjoin('data', 'tl_2017_us_county/tl_2017_us_county.shp'))
+	sf = shapefile.Reader(pjoin('data', 'tl_2025_us_county', 'tl_2025_us_county.shp'))
 
 	# Add geometric data for countries.
 	for s in sf:
@@ -502,6 +510,124 @@ def get_geometry():
 
 	return counties
 
+class Locator:
+	"""
+	Finds the county (as of the shapefile's vintage) that contains a point,
+	or that a city, town or zip code lies in, using the Census Bureau's
+	Gazetteer files for the centers of places, towns and zip codes.
+	"""
+	_instance = None
+
+	@classmethod
+	def get(cls):
+		if cls._instance is None:
+			cls._instance = Locator()
+		return cls._instance
+
+	def __init__(self):
+		sf = shapefile.Reader(pjoin('data', 'tl_2025_us_county', 'tl_2025_us_county.shp'))
+		self.fips = []
+		shapes = []
+		for s in sf.iterShapeRecords():
+			self.fips.append(s.record.GEOID)
+			shapes.append(geometry.shape(s.shape.__geo_interface__))
+		self.shapes = shapes
+		self.tree = STRtree(shapes)
+
+		def read(fn):
+			with open(pjoin('data', 'gazetteer', fn), 'r', encoding='utf-8') as f:
+				return [{k.strip(): v.strip() for k, v in row.items()} for row in csv.DictReader(f, delimiter='|')]
+
+		self.zcta = {r['GEOID']: (float(r['INTPTLAT']), float(r['INTPTLONG'])) for r in read('2025_Gaz_zcta_national.txt')}
+
+		# (state, lowercase name without "city", "town", etc.) -> set of county FIPS
+		self.cousubs = {}
+		for r in read('2025_Gaz_cousubs_national.txt'):
+			self.cousubs.setdefault((r['USPS'], Locator.bare_name(r['NAME'])), set()).add(r['GEOID'][:5])
+		self.places = {}
+		for r in read('2025_Gaz_place_national.txt'):
+			point = (float(r['INTPTLAT']), float(r['INTPTLONG']))
+			self.places.setdefault((r['USPS'], Locator.bare_name(r['NAME'])), []).append(point)
+			# Consolidated city-counties are listed as e.g. "Nashville-Davidson
+			# metropolitan government (balance)"; also index them as "nashville".
+			if r['NAME'].endswith('(balance)') and '-' in r['NAME']:
+				self.places.setdefault((r['USPS'], r['NAME'].split('-')[0].lower()), []).append(point)
+
+	@staticmethod
+	def bare_name(name):
+		"""'Indianapolis city (balance)' -> 'indianapolis'; 'Abanda CDP' -> 'abanda'."""
+		name = re.sub(r"\s*\(.*\)$", "", name)
+		words = name.split(' ')
+		while len(words) > 1 and (words[-1].islower() or words[-1] == 'CDP'):
+			words.pop()
+		return ' '.join(words).lower()
+
+	def county_at(self, lat, lon):
+		p = Point(lon, lat)
+		for i in self.tree.query(p):
+			if self.shapes[i].covers(p):
+				return self.fips[i]
+		return None
+
+	def county_of_zip(self, zipcode):
+		if zipcode not in self.zcta:
+			return None
+		return self.county_at(*self.zcta[zipcode])
+
+	def county_of_city(self, state, city):
+		"""Returns None if the city isn't found or is ambiguous."""
+		name = re.sub(r"\s*\(.*\)$", "", city).lower()
+		# "Shelby Township" is "Shelby charter township" to the Census Bureau.
+		for name in [name, re.sub(r" (township|city|town|village)$", "", name)]:
+			key = (state, name)
+			counties = self.cousubs.get(key, set())
+			if len(counties) == 1:
+				return next(iter(counties))
+			counties = {self.county_at(*p) for p in self.places.get(key, [])} - {None}
+			if len(counties) == 1:
+				return next(iter(counties))
+		return None
+
+# Counties that no longer exist: Connecticut's eight counties (replaced by
+# nine planning regions in 2022) and Valdez-Cordova Census Area, AK (split
+# into Chugach and Copper River Census Areas in 2019).
+kDefunctFips = {'09001', '09003', '09005', '09007', '09009', '09011', '09013', '09015', '02261'}
+
+# The counties that replaced them.  Sources older than these counties have
+# no data for them.
+kNewFips = {'09110', '09120', '09130', '09140', '09150', '09160', '09170', '09180', '09190', '02063', '02066'}
+
+# County names (lowercase, with and without suffix) of the defunct counties,
+# for sources that identify counties by name.
+kDefunctNames = {
+	'Connecticut': {
+		n + suffix
+		for n in ['fairfield', 'hartford', 'litchfield', 'middlesex', 'new haven', 'new london', 'tolland', 'windham']
+		for suffix in ['', ' county']
+	},
+	'Alaska': {'valdez-cordova', 'valdez-cordova census area'},
+}
+
+# Connecticut villages that have their own (PO box) zip codes but aren't
+# in the Census Bureau's lists of places or towns, mapped to their town.
+kCtVillageToTown = {
+	'abington': 'Pomfret',
+	'ballouville': 'Killingly',
+	'east glastonbury': 'Glastonbury',
+	'east windsor hill': 'South Windsor',
+	'east woodstock': 'Woodstock',
+	'grosvenor dale': 'Thompson',
+	'mansfield depot': 'Mansfield',
+	'pequabuck': 'Plymouth',
+	'poquonock': 'Windsor',
+	'redding ridge': 'Redding',
+	'south britain': 'Southbury',
+	'staffordville': 'Stafford',
+	'stevenson': 'Monroe',
+	'versailles': 'Sprague',
+	'west mystic': 'Groton',
+}
+
 def get_zips():
 	with open(pjoin('data', 'zip_county_fips_2018_03.csv'), 'r') as f:
 		reader = csv.reader(f, delimiter=',')
@@ -509,15 +635,28 @@ def get_zips():
 		rows = [row for row in reader]
 
 	counties = {}
+	unplaced = []
 
 	for zipcode, fips, city, state, county, _ in rows:
 		if state in ["PR", "GU", "VI"]:
 			continue
+		if fips in kDefunctFips:
+			locator = Locator.get()
+			town = kCtVillageToTown.get(city.lower(), city) if state == 'CT' else city
+			# The town is more reliable than the zip code's center, which can
+			# fall outside the town in large rural zip codes.
+			fips = locator.county_of_city(state, town) or locator.county_of_zip(zipcode)
+			if fips is None:
+				unplaced.append((zipcode, city, state))
+				continue
 		if fips not in counties:
 			counties[fips] = {
 				'zip-codes': []
 			}
 		counties[fips]['zip-codes'].append(zipcode)
+
+	if unplaced:
+		print(f'zip codes: could not place {len(unplaced)} zip codes from defunct counties: {unplaced}')
 
   # kusilvak census area
 	counties["02158"] = {
@@ -556,37 +695,37 @@ def get_demographics():
 		18: "85+"
 	}
 
+	# Each file's YEAR column codes are listed in its file layout:
 	# https://www2.census.gov/programs-surveys/popest/technical-documentation/file-layouts/2010-2019/cc-est2019-alldata.pdf
-	year_code_to_year = {
-		 "1": "4/1/2010",
-		 "2": "4/1/2010", # sic
-		 "3": "7/1/2010",
-		 "4": "7/1/2011",
-		 "5": "7/1/2012",
-		 "6": "7/1/2013",
-		 "7": "7/1/2014",
-		 "8": "7/1/2015",
-		 "9": "7/1/2016",
-		"10": "7/1/2017",
-		"11": "7/1/2018",
-		"12": "7/1/2019",
-	}
-	# After downloading this file you should open it with a text editor (
-	# I use Sublime) and re-encode it as utf8.
+	# https://www2.census.gov/programs-surveys/popest/technical-documentation/file-layouts/2020-2025/CC-EST2025-ALLDATA.pdf
+	# Codes 1 and 2 of the 2010-2019 file and code 1 of the 2020-2025 file are
+	# April census-based estimates; they are overwritten by the July estimate
+	# for the same year, which comes later in the file.
+	files = [
+		('cc-est2019-alldata.csv', {
+			"1": "2010", "2": "2010", "3": "2010", "4": "2011", "5": "2012", "6": "2013",
+			"7": "2014", "8": "2015", "9": "2016", "10": "2017", "11": "2018", "12": "2019",
+		}),
+		('cc-est2025-alldata.csv', {
+			"1": "2020", "2": "2020", "3": "2021", "4": "2022", "5": "2023", "6": "2024", "7": "2025",
+		}),
+	]
+	# Race, sex and age come from the latest year of the latest file.
+	kLatestFile, kLatestYearCode = 'cc-est2025-alldata.csv', '7'
 
 	counties = {}
 	populations = {}
 
-	with open(pjoin('data', 'cc-est2019-alldata.csv'), 'r') as f:
-		reader = csv.reader(f, delimiter=',')
-		header = next(reader)
-		rows = [row for row in reader]
-		assert header[:7] == ['SUMLEV', 'STATE', 'COUNTY', 'STNAME', 'CTYNAME', 'YEAR', 'AGEGRP']
+	for fn, year_code_to_year in files:
+		# The Census Bureau publishes these files in Latin-1 (e.g. "Doña Ana").
+		with open(pjoin('data', fn), 'r', encoding='latin-1') as f:
+			reader = csv.reader(f, delimiter=',')
+			header = next(reader)
+			rows = [row for row in reader]
+		assert header[:8] == ['SUMLEV', 'STATE', 'COUNTY', 'STNAME', 'CTYNAME', 'YEAR', 'AGEGRP', 'TOT_POP']
 		for row in rows:
 			fips = row[1] + row[2]
-
-			county = row[4].lower()
-			year = year_code_to_year[row[5]].split('/')[-1]
+			year = year_code_to_year[row[5]]
 
 			if fips not in populations:
 				populations[fips] = {}
@@ -597,9 +736,7 @@ def get_demographics():
 			if age_group == 0:
 				populations[fips][year] = total
 
-			# We only grab the latest year available and ignore the
-			# other rows.
-			if year_code_to_year[row[5]] != '7/1/2019':
+			if fn != kLatestFile or row[5] != kLatestYearCode:
 				continue
 
 			if age_group == 0:
@@ -676,11 +813,8 @@ def get_cdc_deaths():
 			else:
 				deaths = int(deaths) / 21.0
 
-			if state in former_independent_cities_to_counties and county in former_independent_cities_to_counties[state]:
-				county = former_independent_cities_to_counties[state][county]
-				if state not in former_independent_cities:
-					former_independent_cities[state] = {}
-				former_independent_cities[state][county] = deaths
+			if fips in former_independent_city_fips_to_county_fips:
+				former_independent_cities[former_independent_city_fips_to_county_fips[fips]] = deaths
 				continue
 
 			if fips not in counties:
@@ -691,70 +825,115 @@ def get_cdc_deaths():
 			counties[fips]["deaths"][varname] = deaths
 
 		# Add formly independent cities to their respective counties.
-		for state in former_independent_cities:
-			for county in former_independent_cities[state]:
-				# If either value was suppressed, we keep the concatenated
-				# value as None.
-				if counties[fips]["deaths"][varname] is None:
-					continue
-				if former_independent_cities[state][county] is None:
-					continue
-				counties[fips]["deaths"][varname] += former_independent_cities[state][county]
+		for county_fips, city_deaths in former_independent_cities.items():
+			county_deaths = counties[county_fips]["deaths"][varname]
+			# If the county's value was suppressed (None) or missing (-1),
+			# we leave it as is.  If only the city's value was suppressed
+			# or missing, we keep the county's value alone.
+			if county_deaths is None or county_deaths == -1:
+				continue
+			if city_deaths is None or city_deaths == -1:
+				continue
+			counties[county_fips]["deaths"][varname] = county_deaths + city_deaths
 
 	return counties
 
-# Labor force data
-# https://www.bls.gov/lau/#cntyaa
+# Labor force data from the BLS's Local Area Unemployment Statistics
+# (https://www.bls.gov/lau/).  2000-2023 come from the USDA's copy of the BLS
+# data, which is the only one a script can download.  For 2022 onward we
+# prefer the BLS's own county files (data/bls/laucntyYY.xlsx, saved by hand;
+# see download_data.py): they are more recent, and the USDA's copy still
+# uses Connecticut's old counties, so without them Connecticut has no data
+# for those years.  Note: the BLS's 2025 annual averages exclude October 2025, when
+# data wasn't collected due to the federal government shutdown.
+kBlsFirstYear = 2022
+
 def get_labor_force():
 	counties = {}
-	years = ['2004', '2008', '2012', '2016', '2020']
-	for year in years:
-		with open(pjoin('data', 'bls', year + '.txt'), 'r') as f:
-			lines = f.readlines()
-			for line in lines[6:]:
-				line = line.strip()
-				if len(line) == 0:
-					break
-				laus_code, state_fips_code, county_fips_code, county_name, year, labor_force, employed, unemployed, unemployment_rate = re.sub(r"  +", "  ", line).split("  ")
-				if state_fips_code == '72':  # PR
-					continue
-				fips = state_fips_code + county_fips_code
 
-				if fips not in counties:
-					counties[fips] = {'bls': {}}
-				c = {}
-				c['labor_force'] = float(labor_force.replace(",",""))
-				c['employed'] = float(employed.replace(",",""))
-				c['unemployed'] = float(unemployed.replace(",",""))
-				# NOTE: we exclude unemployment_rate since it is trivially computable as
-				# "unemployed / labor_force"
-				# c['unemployment_rate'] = float(unemployment_rate)
-				counties[fips]['bls'][year] = c
+	for fips, attrs in read_ers('ers-unemployment.csv').items():
+		for year in range(2000, 2024):
+			if f'Civilian_labor_force_{year}' not in attrs:
+				continue
+			counties.setdefault(fips, {'bls': {}})['bls'][str(year)] = {
+				'labor_force': float(attrs[f'Civilian_labor_force_{year}']),
+				'employed': float(attrs[f'Employed_{year}']),
+				'unemployed': float(attrs[f'Unemployed_{year}']),
+			}
+
+	missing = []
+	for year in range(kBlsFirstYear, 2026):
+		path = pjoin('data', 'bls', f'laucnty{year % 100:02d}.xlsx')
+		if not os.path.exists(path):
+			missing.append(path)
+			continue
+		df = pd.read_excel(path, header=None, dtype=str)
+		for row in df.itertuples(index=False):
+			laus_code, state_fips, county_fips, _, row_year, labor_force, employed, unemployed, _ = row
+			if not (isinstance(laus_code, str) and laus_code.startswith('CN')):
+				continue  # Title, header and footnote rows
+			assert row_year == str(year), (path, row)
+			if state_fips == '72':  # Puerto Rico
+				continue
+			counties.setdefault(state_fips + county_fips, {'bls': {}})['bls'][str(year)] = {
+				'labor_force': float(labor_force),
+				'employed': float(employed),
+				'unemployed': float(unemployed),
+			}
+	if missing:
+		print('labor force: missing BLS files (see download_data.py):', ', '.join(missing))
 
 	return counties
 
-def get_fatal_police_shootings():
-	states = {}
-	for year in ['2017', '2018', '2019', '2020']:
-		for varname in [f'total-{year}', f'unarmed-{year}', f'firearmed-{year}']:
-			with open(pjoin('generated', 'police_shootings', varname + '.json'), 'r') as f:
-				shootings = json.load(f)
+kPoliceShootingYears = [str(y) for y in range(2015, 2025)]
 
-				for k in shootings:
-					state_name = state_abbreviation_to_name[k[-2:].upper()]
-					if state_name not in states:
-						states[state_name] = {}
-					state = states[state_name]
-					county_name = k[:-4]
+# The Washington Post's database of fatal police shootings, 2015-2024
+# (https://github.com/washingtonpost/data-police-shootings, "v2").  The Post
+# stopped adding shootings after 2024.  Each shooting is placed in a county
+# by its coordinates when it has them, otherwise by the county or city the
+# Post lists.
+def get_fatal_police_shootings(merger):
+	locator = Locator.get()
+	counts = {}
+	unplaced = []
+	with open(pjoin('data', 'fatal-police-shootings-data-v2.csv'), 'r', encoding='utf-8') as f:
+		rows = list(csv.DictReader(f))
+	for row in rows:
+		state = state_abbreviation_to_name[row['state']]
+		fips = None
+		if row['latitude'] and row['longitude']:
+			fips = locator.county_at(float(row['latitude']), float(row['longitude']))
+		if fips is None and row['county']:
+			fips = merger.fips_of(state, row['county'])
+		if fips is None and row['city']:
+			fips = merger.fips_of(state, row['city']) or locator.county_of_city(row['state'], row['city'])
+		if fips is None:
+			unplaced.append(row['id'])
+			continue
 
-					if county_name not in state:
-						state[county_name] = {
-							"fatal_police_shootings": {}
-						}
+		year = row['date'][:4]
+		armed_with = row['armed_with'].split(';')
+		c = counts.setdefault(fips, {})
+		c[f'total-{year}'] = c.get(f'total-{year}', 0) + 1
+		if armed_with == ['unarmed']:
+			c[f'unarmed-{year}'] = c.get(f'unarmed-{year}', 0) + 1
+		if 'gun' in armed_with:
+			c[f'firearmed-{year}'] = c.get(f'firearmed-{year}', 0) + 1
 
-					state[county_name]["fatal_police_shootings"][varname] = shootings[k]
+	print(f'police shootings: placed {len(rows) - len(unplaced)} of {len(rows)}')
 
-	return states
+	# Counties with no shootings get zeros.
+	r = {}
+	for fips in all_fips():
+		c = counts.get(fips, {})
+		r[fips] = {
+			'fatal_police_shootings': {
+				f'{kind}-{year}': c.get(f'{kind}-{year}', 0)
+				for year in kPoliceShootingYears
+				for kind in ['total', 'unarmed', 'firearmed']
+			}
+		}
+	return r
 
 def get_police_deaths():
 	states = {}
@@ -849,51 +1028,47 @@ def get_avg_income():
 
 	return states
 
+def read_ers(fn):
+	"""
+	Reads one of the USDA Economic Research Service's county-level data
+	sets (https://www.ers.usda.gov/data-products/county-level-data-sets),
+	which have one row per (county, attribute), into
+	{ fips: { attribute: value } }.
+	"""
+	r = {}
+	with open(pjoin('data', fn), 'r', encoding='latin-1') as f:
+		reader = csv.reader(f)
+		next(reader)
+		for fips, _, _, attribute, value in reader:
+			r.setdefault(fips.zfill(5), {})[attribute] = value
+	return r
+
 def get_poverty():
-	with open('data/poverty.tsv', 'r') as f:
-		reader = csv.reader(f, delimiter='\t')
-		header = next(reader)
-		rows = [row for row in reader]
-
-	fipsIdx = header.index('FIPStxt')
-	povertyIdx = header.index('PCTPOVALL_2019')
-
 	fips2poverty = {}
-	for row in rows:
-		p = row[povertyIdx]
-		p = p.replace(',', '')
-		fips2poverty[row[fipsIdx]] = {
-			'poverty-rate': float(p)
-		}
+	for fips, attrs in read_ers('ers-poverty.csv').items():
+		if 'PCTPOVALL_2023' in attrs:
+			fips2poverty[fips] = {
+				'poverty-rate': float(attrs['PCTPOVALL_2023'])
+			}
 	return fips2poverty
 
 def get_education():
-	with open('data/education.tsv', 'r') as f:
-		reader = csv.reader(f, delimiter='\t')
-		header = next(reader)
-		rows = [row for row in reader]
-
-	fipsIdx = header.index('FIPS Code')
-	lessThanHighSchoolIdx = header.index('Percent of adults with less than a high school diploma, 2015-19')
-	highSchoolIdx = header.index('Percent of adults with a high school diploma only, 2015-19')
-	someCollegeIdx = header.index("Percent of adults completing some college or associate's degree, 2015-19")
-	bachelorsIdx = header.index("Percent of adults with a bachelor's degree or higher, 2015-19")
-
+	columns = {
+		'less-than-high-school': 'Percent of adults who are not high school graduates, 2019-23',
+		'high-school': 'Percent of adults who are high school graduates (or equivalent), 2019-23',
+		'some-college': 'Percent of adults completing some college or associate degree, 2019-23',
+		'bachelors+': "Percent of adults with a bachelor's degree or higher, 2019-23",
+	}
 	fips2edu = {}
-	for row in rows:
-		A = {
-				'less-than-high-school': row[lessThanHighSchoolIdx],
-				'high-school': row[highSchoolIdx],
-				'some-college': row[someCollegeIdx],
-				'bachelors+': row[bachelorsIdx]
+	for fips, attrs in read_ers('ers-education.csv').items():
+		if columns['bachelors+'] not in attrs:
+			continue
+		fips2edu[fips] = {
+			'edu': {
+				k: float(attrs[col]) if attrs.get(col, '') != '' else None
+				for k, col in columns.items()
+			}
 		}
-		for k in A:
-			if A[k] == '':
-				A[k] = None
-			else:
-				A[k] = float(A[k])
-		fips2edu[row[fipsIdx]] = { 'edu': A }
-
 	return fips2edu
 
 def get_covid():
@@ -928,24 +1103,22 @@ def get_covid():
 					assert date not in fips2covid[fips][f"covid-{varname}"], (date, fips)
 					fips2covid[fips][f"covid-{varname}"][date] = int(row[column])
 
-	with open(pjoin('data', 'COVID-19_Vaccinations_in_the_United_States_County.csv'), 'r') as f:
-		reader = csv.reader(f, delimiter=',')
-		header = next(reader)
-		rows = [row for row in reader]
+	# Percent of the population that completed a primary vaccine series,
+	# on the first day of each month.  Fetched by download_data.py.
+	with open(pjoin('data', 'covid-vaccinations-monthly.csv'), 'r') as f:
+		rows = list(csv.DictReader(f))
 
-	def fix_vac_date(date):
-		month, day, year = date.split('/')
-		return '-'.join([year, month, day])
-
-	for row in rows[::-1]:
-		fips = row[1]
-		if not re.match(r"^\d\d/01/2021$", row[0]):
+	for row in rows:
+		date = row['date'][:10]  # "2021-03-01T00:00:00.000" -> "2021-03-01"
+		fips = row['fips']
+		if not re.match(r"^\d{4}-\d\d-01$", date):
 			continue
 		if fips not in fips2covid:
 			continue
 		if 'covid-vaccination' not in fips2covid[fips]:
 			fips2covid[fips]['covid-vaccination'] = {}
-		fips2covid[fips]["covid-vaccination"][fix_vac_date(row[0])] = float(row[5])
+		pct = row['series_complete_pop_pct']
+		fips2covid[fips]["covid-vaccination"][date] = float(pct) if pct != '' else None
 
 	return fips2covid
 
@@ -1013,147 +1186,71 @@ def get_elections():
 
 	return states
 
+# 2024 results from https://github.com/tonmcg/US_County_Level_Election_Results_08-24
+# (scraped from Fox News).  Alaska is reported by house district rather
+# than borough, so it is left out.  Washington, DC is reported by ward
+# (11001-11008), which we add together.
+def get_election_2024():
+	r = {}
+	with open(pjoin('data', '2024_US_County_Level_Presidential_Results.csv'), 'r', encoding='utf-8') as f:
+		for row in csv.DictReader(f):
+			fips = row['county_fips']
+			if fips.startswith('02'):
+				continue
+			if fips.startswith('11'):
+				fips = '11001'
+			e = r.setdefault(fips, {'total': 0, 'dem': 0, 'gop': 0})
+			e['total'] += int(row['total_votes'])
+			e['dem'] += int(row['votes_dem'])
+			e['gop'] += int(row['votes_gop'])
+	return r
+
+# NOAA's 1991-2020 climate normals, by weather station (see
+# generate_weather_data.py).  A county's value is the average over the
+# stations inside it.  Where no station inside it has a value, we use the
+# station nearest the county's center that does.  Temperatures are in
+# degrees Fahrenheit, precipitation and snowfall in inches, and altitude
+# (the average elevation of the stations) in meters.
 def get_weather(kStates):
-	"""
-	Value flags (which we ignore):
-    C = complete (all 30 years used)
-    S = standard (no more than 5 years missing and no more than 3 consecutive 
-        years missing among the sufficiently complete years)
-    R = representative (observed record utilized incomplete, but value was scaled
-        or based on filled values to be representative of the full period of record)
-    P = provisional (at least 10 years used, but not sufficiently complete to be 
-        labeled as standard or representative). Also used for parameter values on 
-        February 29 as well as for interpolated daily precipitation, snowfall, and
-        snow depth percentiles. 
-    Q = quasi-normal (at least 2 years per month, but not sufficiently complete to 
-        be labeled as provisional or any other higher flag code. The associated
-        value was computed using a pseudonormals approach or derived from monthly
-        pseudonormals.
-	"""
-	stations = {}
-	for varname, fn in [
-			("prcp", "ann-prcp-normal.txt"),
-			("snow", "ann-snow-normal.txt"),
-			("temp", "ann-tavg-normal.txt"),
-			("altitude", "ghcnd-stations.txt"),
-			("monthy-temp", "mly-tavg-normal.txt")
-		]:
-		with open(pjoin("data", "noaa-weather", fn), "r") as f:
-			for line in f.readlines():
-				if fn != 'ghcnd-stations.txt':
-					cells = re.split(r"\s+", line.strip())
-					station = cells[0]
-					vals = cells[1:]
-					for val in vals:
-						assert val[-1] in "CSRPQ", repr(val)
-					val0 = float(vals[0][:-1])
-					if station not in stations:
-						stations[station] = {}
-					if varname == "prcp":
-						stations[station][varname] = val0 / 100.0
-					elif varname == "snow":
-						stations[station][varname] = None if val0 < 0.0 else val0 / 10.0
-					elif varname == "temp":
-						stations[station][varname] = val0 / 10.0
-					elif varname == "monthy-temp":
-						assert len(vals) == 12, repr(vals)
-						stations[station]['temp-jan'] = float(vals[0][:-1]) / 10.0
-						stations[station]['temp-apr'] = float(vals[3][:-1]) / 10.0
-						stations[station]['temp-jul'] = float(vals[6][:-1]) / 10.0
-						stations[station]['temp-oct'] = float(vals[9][:-1]) / 10.0
-					else:
-						assert False
-				else:
-					line = re.split(' +', line.strip())[:4]
-					station, longitude, latitude, altitude = line
-					if altitude == '-999.9':  # skip null value
-						continue
-					longitude = float(longitude)
-					latitude = float(latitude)
-					altitude = float(altitude)
-					if station not in stations:
-						stations[station] = {}
-					stations[station][varname] = altitude
+	kVarnames = ['prcp', 'snow', 'temp', 'altitude', 'temp-jan', 'temp-apr', 'temp-jul', 'temp-oct']
 
-	# Read station locations.
-	with open(pjoin("data", "noaa-weather", "ghcnd-stations.txt"), "r") as f:
-		lines = f.readlines()
-		# Filter out stations that don't give us any data.
-		lines = [line for line in lines if line.split(' ')[0] in stations]
-		# station, latitude, longitude, elevation, ...
-		lines = [re.split(r" +", line.strip()) for line in lines]
-	station_locations = [(float(line[1]), float(line[2])) for line in lines]
-	station_locations = np.array(station_locations)
+	with open(pjoin('data', 'noaa-weather', 'normals-1991-2020.csv'), 'r') as f:
+		stations = []
+		for row in csv.DictReader(f):
+			row['altitude'] = row['elevation']
+			stations.append({
+				'location': (float(row['latitude']), float(row['longitude'])),
+				**{k: float(row[k]) if row[k] != '' else None for k in kVarnames},
+			})
 
-	fips2location = {}
+	locator = Locator.get()
+	fips2stations = {}
+	for station in stations:
+		fips = locator.county_at(*station['location'])
+		if fips is not None:
+			fips2stations.setdefault(fips, []).append(station)
+
+	station_locations = np.array([s['location'] for s in stations])
+
+	fips2weather = {}
 	for sn in kStates:
 		for cn in kStates[sn]:
 			c = kStates[sn][cn]
-			fips2location[c['fips']] = (c['latitude (deg)'], c['longitude (deg)'])
-
-	with open(pjoin("data", "noaa-weather", "fips_to_stations.json"), "r") as f:
-		fips2stations = json.load(f)
-
-	kAllVarnames = [
-		'prcp', 'snow', 'temp', 'altitude', 'temp-jan', 'temp-apr', 'temp-jul', 'temp-oct'
-	]
-
-	fips2weather = {}
-	for fips in fips2stations:
-		if fips[:2] == '72':  # Ignore Puerto Rico
-			continue
-
-		validVals = {}
-		for vname in kAllVarnames:
-			validVals[vname] = []
-		for station_name in fips2stations[fips]:
-			if station_name not in stations:
-				continue
-			station = stations[station_name]
-			for varname in station:
-				if station[varname] is None:
+			fips = c['fips']
+			nearest = None
+			noaa = {}
+			for k in kVarnames:
+				values = [s[k] for s in fips2stations.get(fips, []) if s[k] is not None]
+				if len(values) > 0:
+					noaa[k] = sum(values) / len(values)
 					continue
-				validVals[varname].append(station[varname])
-
-		noaa = {}
-		for varname in validVals:
-			if len(validVals[varname]) == 0:
-				noaa[varname] = None
-			else:
-				noaa[varname] = sum(validVals[varname]) / len(validVals[varname])
-
-		if fips == '02270':  # Wade Hampton Area renamed
-			fips = '02158'
-		for k in noaa:
-			if noaa[k] is not None:
-				continue
-			# If fips isn't in fips2location then we're not even
-			# including the county in the dataset, so we can ignore
-			# it.
-			if fips not in fips2location:
-				print('yyy', fips)
-				noaa[k] = None
-				continue
-			# If we cannot find a value from a station within a
-			# county, we look for the nearest station.
-
-			loc = fips2location[fips]
-			I = np.argsort(((station_locations - np.array(loc))**2).sum(1))
-			for i in I:
-				station_name = lines[i][0]
-				station = stations[station_name]
-				if k in station and station[k] is not None:
-					noaa[k] = station[k]
-					break
-
-		for k in noaa:
-			if k not in noaa or noaa[k] is None:
-				print(fips)
-			noaa[k] = round(noaa[k] * 10) / 10
-
-		fips2weather[fips] = {
-			"noaa": noaa
-		}
+				if nearest is None:
+					center = np.array((c['latitude (deg)'], c['longitude (deg)']))
+					nearest = np.argsort(((station_locations - center) ** 2).sum(1))
+				noaa[k] = next(stations[i][k] for i in nearest if stations[i][k] is not None)
+			fips2weather[fips] = {
+				'noaa': {k: round(v * 10) / 10 for k, v in noaa.items()}
+			}
 
 	return fips2weather
 
@@ -1188,42 +1285,102 @@ def get_expenses():
 		}
 	return r
 
+kNaicsSectors = {
+	"11": "Agriculture, forestry, fishing and hunting",
+	"21": "Mining, quarrying, and oil and gas extraction",
+	"22": "Utilities",
+	"23": "Construction",
+	"31": "Manufacturing",
+	"42": "Wholesale trade",
+	"44": "Retail trade",
+	"48": "Transportation and warehousing",
+	"51": "Information",
+	"52": "Finance and insurance",
+	"53": "Real estate and rental and leasing",
+	"54": "Professional, scientific, and technical services",
+	"55": "Management of companies and enterprises",
+	"56": "Administrative and support and waste management and remediation services",
+	"61": "Educational services",
+	"62": "Health care and social assistance",
+	"71": "Arts, entertainment, and recreation",
+	"72": "Accommodation and food services",
+	"81": "Other services (except public administration)",
+	"99": "Industries not classified",
+}
+
+# County Business Patterns, 2023:
+# https://www2.census.gov/programs-surveys/cbp/datasets/2023/cbp23co.zip
 def get_industry():
-	with open(pjoin('data', 'County_Business_Patterns.csv'), 'r') as f:
-		reader = csv.reader(f, delimiter=',')
-		header = next(reader)
-		rows = [row for row in reader][1:]
 	r = {}
-	for row in rows:
-		fips = row[0].split('US')[1]
-		sector = row[5]
-		if sector == 'Total for all sectors':
-			continue
-		if row[9] != 'All establishments':
-			continue
-		payroll = int(row[12]) * 1000
-		numEmployees = int(row[16])
-		if fips not in r:
-			r[fips] = {'industry': {}}
-		r[fips]['industry'][sector] = {
-			'payroll': payroll,
-			'employees': numEmployees
-		}
+	with open(pjoin('data', 'cbp23co.txt'), 'r') as f:
+		for row in csv.DictReader(f):
+			# Two-digit sector rows look like "44----".  The all-sector total
+			# ("------") and finer industries are skipped.
+			naics = row['naics']
+			if not re.match(r"^\d\d----$", naics):
+				continue
+			fips = row['fipstate'] + row['fipscty']
+			if fips not in r:
+				r[fips] = {'industry': {}}
+			r[fips]['industry'][kNaicsSectors[naics[:2]]] = {
+				'payroll': int(row['ap']) * 1000,  # Annual payroll, in $1,000s
+				'employees': int(row['emp']),
+			}
 	return r
 
 
+# County Health Rankings & Roadmaps, 2025 release:
+# https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation
+# The file's second header row holds measure codes, e.g. "v002_rawvalue".
+# Proportions are converted to percentages to match earlier releases.
+kHealthMeasures = [
+	# (name, column, multiplier)
+	('% Fair or Poor Health', 'v002_rawvalue', 100),
+	('Average Number of Physically Unhealthy Days', 'v036_rawvalue', 1),
+	('Average Number of Mentally Unhealthy Days', 'v042_rawvalue', 1),
+	('% Low birthweight', 'v037_rawvalue', 100),
+	('% Smokers', 'v009_rawvalue', 100),
+	('% Adults with Obesity', 'v011_rawvalue', 100),
+	('Food Environment Index', 'v133_rawvalue', 1),
+	('% Physically Inactive', 'v070_rawvalue', 100),
+	('% Excessive Drinking', 'v049_rawvalue', 100),
+	('# Alcohol-Impaired Driving Deaths', 'v134_numerator', 1),
+	('Teen Birth Rate', 'v014_rawvalue', 1),
+	('% Uninsured', 'v085_rawvalue', 100),
+	('% With Annual Mammogram', 'v050_rawvalue', 100),
+	('% Vaccinated', 'v155_rawvalue', 100),
+	('% Children in Poverty', 'v024_rawvalue', 100),
+	('80th Percentile Income', 'v044_numerator', 1),
+	('20th Percentile Income', 'v044_denominator', 1),
+	('% Children in Single-Parent Households', 'v082_rawvalue', 100),
+	# No longer published (the 2021 release was the last to include it).
+	('Violent Crime Rate', None, 1),
+	('Average Daily PM2.5', 'v125_rawvalue', 1),
+	('% Severe Housing Problems', 'v136_rawvalue', 100),
+	('% Drive Alone to Work', 'v067_rawvalue', 100),
+	('% Long Commute - Drives Alone', 'v137_rawvalue', 100),
+	# Average 3rd-grade test scores, in grade levels (3 = at grade level).
+	('3rd Grade Reading Score', 'v159_rawvalue', 1),
+	('3rd Grade Math Score', 'v160_rawvalue', 1),
+]
+
 def get_health():
-	with open(pjoin('generated', 'county-health.csv'), 'r') as f:
-		reader = csv.reader(f, delimiter=',')
+	with open(pjoin('data', 'chr-analytic-data-2025.csv'), 'r', encoding='latin-1') as f:
+		reader = csv.reader(f)
+		next(reader)  # Human-readable names
 		header = next(reader)
-		rows = [row for row in reader][1:]
+		rows = list(reader)
 	r = {}
 	for row in rows:
-		fips = row[0]
+		row = dict(zip(header, row))
+		if row['countycode'] == '000':  # State and national totals
+			continue
 		h = {}
-		for i in range(1, len(row)):
-			h[header[i]] = float(row[i])
-		r[fips] = {
+		for name, column, multiplier in kHealthMeasures:
+			value = row[column] if column is not None else ''
+			# round() drops floating-point noise like 56.00000000000001.
+			h[name] = round(float(value) * multiplier, 10) if value != '' else None
+		r[row['fipscode']] = {
 			'health': h
 		}
 	return r
@@ -1286,45 +1443,24 @@ if __name__ == '__main__':
 
 	merger.merge_with_fips(get_zips())
 	merger.merge_with_fips(get_demographics())
-	merger.merge_with_fips(get_cdc_deaths())
-	merger.merge_with_fips(get_labor_force(), missing=set(["02201", "02232", "02280", "02105", "02195", "02198", "02230", "02275", "15005"]))
-	merger.merge_with_fips(get_life_expectancy())
+	merger.merge_with_fips(get_cdc_deaths(), missing=kNewFips)
+	merger.merge_with_fips(get_labor_force(), missing={'15005'})
+	merger.merge_with_fips(get_life_expectancy(), missing=kNewFips)
 
-	# Fatal police shootings are unique in that we don't have an
-	# entry for every county, because the Washington Post tracks
-	# stats by *shooting* rather than by county.  As a result, we
-	# need to tolerate having missing counties.
-	merger.merge(get_fatal_police_shootings(), allow_missing=True)
-	# After we merge, add zeros for all missing counties (which
-	# aren't present in the Washington Post dataset, simply because
-	# they had no fatal police shootings).
-	for state in merger.states:
-		for county in merger.states[state]:
-			if "fatal_police_shootings" not in merger.states[state][county]:
-				merger.states[state][county]["fatal_police_shootings"] = {}
-			for year in ['2017', '2018', '2019', '2020']:
-				if f"total-{year}" not in merger.states[state][county]["fatal_police_shootings"]:
-					merger.states[state][county]["fatal_police_shootings"][f"total-{year}"] = 0
-				if f"unarmed-{year}" not in merger.states[state][county]["fatal_police_shootings"]:
-					merger.states[state][county]["fatal_police_shootings"][f"unarmed-{year}"] = 0
-				if f"firearmed-{year}" not in merger.states[state][county]["fatal_police_shootings"]:
-					merger.states[state][county]["fatal_police_shootings"][f"firearmed-{year}"] = 0
+	merger.merge_with_fips(get_fatal_police_shootings(merger))
 
 	# We do the same thing for police deaths.
-	merger.merge(get_police_deaths(), allow_missing=True)
+	merger.merge(get_police_deaths(), allow_missing=True, stale=kDefunctNames)
 	for state in merger.states:
 		for county in merger.states[state]:
 			if 'police_deaths' not in merger.states[state][county]:
 				merger.states[state][county]['police_deaths'] = 0
 
 	merger.merge(get_avg_income())
-	merger.merge_with_fips(get_covid())
+	merger.merge_with_fips(get_covid(), missing=kNewFips)
 
 	# We're missing election data for Alaska and Kalawao County, HI
-	merger.merge(get_elections(), missing={
-		"Alaska": set(merger.states["Alaska"].keys()),
-		"Hawaii": {"kalawao"}
-	})
+	merger.merge(get_elections(), missing=set(all_fips('Alaska')) | {'15005'} | kNewFips, stale=kDefunctNames)
 
 	merger.merge_with_fips(get_education())
 	merger.merge_with_fips(get_poverty(), missing={'15005'})
@@ -1332,10 +1468,7 @@ if __name__ == '__main__':
 	# Terrible hack for 2020
 	with open(pjoin('data', 'election2020.json'), 'r') as f:
 		e2020 = json.load(f)
-	merger.merge(e2020, missing={
-		"Alaska": set(merger.states["Alaska"].keys()),
-		"Hawaii": {"kalawao"}
-	})
+	merger.merge(e2020, missing=set(all_fips('Alaska')) | {'15005'} | kNewFips, stale=kDefunctNames)
 
 	for sn in merger.states:
 		if sn == 'Alaska':
@@ -1344,17 +1477,29 @@ if __name__ == '__main__':
 			if sn == 'Hawaii' and cn == 'kalawao county':
 				continue
 			c = merger.states[sn][cn]
+			if '2020e' not in c:
+				continue
 			e20 = c['2020e']
 			del c['2020e']
 			c['elections']['2020'] = e20
 
-	merger.merge_with_fips(get_expenses())
+	e2024 = get_election_2024()
+	for sn in merger.states:
+		for cn in merger.states[sn]:
+			c = merger.states[sn][cn]
+			if c['fips'] in e2024:
+				c.setdefault('elections', {})['2024'] = e2024[c['fips']]
+			else:
+				# Alaska isn't reported by borough; Kalawao County, HI has no polling place.
+				assert sn == 'Alaska' or c['fips'] == '15005', f'no 2024 election results for {cn}, {sn}'
+
+	merger.merge_with_fips(get_expenses(), missing=kNewFips)
+	# Very small counties with no published business data.
 	merger.merge_with_fips(get_industry(), missing={
-		'48269', '15005', '31007', '31117', '48301', '48033', '32009', '30069'
+		'31007', '31005', '48443', '48263', '48269', '48033', '16033', '30037', '15005'
 	})
 
-	# Washington DC missing
-	merger.merge_with_fips(get_health(), missing={'11001'})
+	merger.merge_with_fips(get_health())
 
 	# Convert from { "Alabama": { "clay county": { "fips": "01027" } } } to [ { "fips": "01027", name": "clay county", "state": "AL" } ]
 	counties = []
