@@ -1,0 +1,142 @@
+"""
+Downloads the input files that create_json.py needs but that aren't kept
+in the repository.  Files that already exist are skipped, so this is safe
+to re-run.
+
+  python download_data.py
+
+Downloads about 420 MB:
+  data/tl_2025_us_county/              Census TIGER/Line 2025 county shapefile
+  data/cc-est2019-alldata.csv          Census county population by age/sex/race, 2010-2019
+  data/cc-est2025-alldata.csv          Census county population by age/sex/race, 2020-2025
+  data/cbp23co.txt                     Census County Business Patterns, 2023
+  data/gazetteer/                      Census Gazetteer: centers of places, towns and zip codes
+  data/covid-vaccinations-monthly.csv  CDC county vaccination rates, first day of each month
+  data/ers-*.csv                       USDA county education, poverty and unemployment
+  data/chr-analytic-data-2025.csv      County Health Rankings, 2025
+  data/fatal-police-shootings-data-v2.csv   Washington Post fatal police shootings, 2015-2024
+  data/2024_US_County_Level_Presidential_Results.csv
+
+One input can't be downloaded by a script, because bls.gov refuses
+automated downloads: the BLS county labor force files for 2022 onward.
+Save them from https://www.bls.gov/lau/tables.htm ("Labor force data by
+county, YYYY annual averages", XLSX) as data/bls/laucnty22.xlsx,
+laucnty23.xlsx, and so on.
+"""
+
+import io, os, zipfile
+
+import requests
+
+pjoin = os.path.join
+
+kDataDir = 'data'
+
+# Some servers (e.g. usda.gov) refuse requests without a browser-like
+# User-Agent.
+kHeaders = {'User-Agent': 'Mozilla/5.0 (JsonOfCounties download_data.py)'}
+
+
+def download(url):
+	print('Downloading', url)
+	r = requests.get(url, headers=kHeaders, timeout=600)
+	r.raise_for_status()
+	return r.content
+
+
+def download_zip(url, destdir, members):
+	"""Downloads a zip file and extracts `members` into `destdir`."""
+	if all(os.path.exists(pjoin(destdir, m)) for m in members):
+		print('Already have', ', '.join(pjoin(destdir, m) for m in members))
+		return
+	os.makedirs(destdir, exist_ok=True)
+	with zipfile.ZipFile(io.BytesIO(download(url))) as z:
+		for m in members:
+			with open(pjoin(destdir, m), 'wb') as f:
+				f.write(z.read(m))
+
+
+def download_file(url, path):
+	if os.path.exists(path):
+		print('Already have', path)
+		return
+	content = download(url)
+	with open(path + '.part', 'wb') as f:
+		f.write(content)
+	os.replace(path + '.part', path)
+
+
+if __name__ == '__main__':
+	census = 'https://www2.census.gov'
+
+	download_zip(
+		f'{census}/geo/tiger/TIGER2025/COUNTY/tl_2025_us_county.zip',
+		pjoin(kDataDir, 'tl_2025_us_county'),
+		[f'tl_2025_us_county.{ext}' for ext in ['shp', 'shx', 'dbf', 'prj', 'cpg']],
+	)
+
+	# Note: these files are Latin-1 encoded; create_json.py reads them as such.
+	for years in ['2010-2019', '2020-2025']:
+		fn = f'cc-est{years[-4:]}-alldata.csv'
+		download_file(
+			f'{census}/programs-surveys/popest/datasets/{years}/counties/asrh/{fn}',
+			pjoin(kDataDir, fn),
+		)
+
+	download_zip(
+		f'{census}/programs-surveys/cbp/datasets/2023/cbp23co.zip',
+		kDataDir,
+		['cbp23co.txt'],
+	)
+
+	for kind in ['place', 'cousubs', 'zcta']:
+		download_zip(
+			f'{census}/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_Gaz_{kind}_national.zip',
+			pjoin(kDataDir, 'gazetteer'),
+			[f'2025_Gaz_{kind}_national.txt'],
+		)
+
+	# The full CDC dataset (https://data.cdc.gov/d/8xkx-amqh) is about two
+	# million rows, so we ask its API for only the columns and days we use.
+	# The dataset stopped updating on 2023-05-10.
+	download_file(
+		'https://data.cdc.gov/resource/8xkx-amqh.csv?'
+		'$select=date,fips,recip_county,recip_state,series_complete_pop_pct'
+		'&$where=date_extract_d(date)=1'
+		'&$order=date,fips'
+		'&$limit=500000',
+		pjoin(kDataDir, 'covid-vaccinations-monthly.csv'),
+	)
+
+	# https://www.ers.usda.gov/data-products/county-level-data-sets/county-level-data-sets-download-data
+	ers = 'https://www.ers.usda.gov/media'
+	for fn, path in [
+		('ers-education.csv', '5495/educational-attainment-for-adults-age-25-and-older-for-the-united-states-states-and-counties-1970-2023.csv'),
+		('ers-poverty.csv', '5496/poverty-estimates-for-the-united-states-states-and-counties-2023.csv'),
+		('ers-unemployment.csv', '5497/unemployment-and-median-household-income-for-the-united-states-states-and-counties-2000-23.csv'),
+	]:
+		download_file(f'{ers}/{path}', pjoin(kDataDir, fn))
+
+	download_file(
+		'https://www.countyhealthrankings.org/sites/default/files/media/document/analytic_data2025.csv',
+		pjoin(kDataDir, 'chr-analytic-data-2025.csv'),
+	)
+
+	download_file(
+		'https://raw.githubusercontent.com/washingtonpost/data-police-shootings/master/v2/fatal-police-shootings-data.csv',
+		pjoin(kDataDir, 'fatal-police-shootings-data-v2.csv'),
+	)
+
+	download_file(
+		'https://raw.githubusercontent.com/tonmcg/US_County_Level_Election_Results_08-24/master/2024_US_County_Level_Presidential_Results.csv',
+		pjoin(kDataDir, '2024_US_County_Level_Presidential_Results.csv'),
+	)
+
+	missing = [
+		f'laucnty{yy}.xlsx' for yy in ['22', '23', '24', '25']
+		if not os.path.exists(pjoin(kDataDir, 'bls', f'laucnty{yy}.xlsx'))
+	]
+	if missing:
+		print()
+		print('Still needed, and must be saved by hand from https://www.bls.gov/lau/tables.htm')
+		print('into data/bls/:', ', '.join(missing))

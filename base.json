@@ -670,7 +670,7 @@
       "fips": "46089"
     },
     "oglala lakota county": {
-      "fips": "46113"
+      "fips": "46102"
     },
     "charles mix county": {
       "fips": "46023"
@@ -7682,19 +7682,16 @@
       "fips": "02275"
     },
     "juneau city and borough": {
-    	"fips": "02110"
+      "fips": "02110"
     },
     "kenai peninsula borough": {
-    	"fips": "02122"
+      "fips": "02122"
     },
     "denali borough": {
       "fips": "02068"
     },
     "southeast fairbanks census area": {
       "fips": "02240"
-    },
-    "valdez-cordova census area": {
-      "fips": "02261"
     },
     "fairbanks north star borough": {
       "fips": "02090"
@@ -7743,6 +7740,12 @@
     },
     "hoonah-angoon census area": {
       "fips": "02105"
+    },
+    "chugach census area": {
+      "fips": "02063"
+    },
+    "copper river census area": {
+      "fips": "02066"
     }
   },
   "Nevada": {
@@ -8151,29 +8154,32 @@
     }
   },
   "Connecticut": {
-    "middlesex county": {
-      "fips": "09007"
+    "capitol planning region": {
+      "fips": "09110"
     },
-    "new london county": {
-      "fips": "09011"
+    "greater bridgeport planning region": {
+      "fips": "09120"
     },
-    "new haven county": {
-      "fips": "09009"
+    "lower connecticut river valley planning region": {
+      "fips": "09130"
     },
-    "tolland county": {
-      "fips": "09013"
+    "naugatuck valley planning region": {
+      "fips": "09140"
     },
-    "hartford county": {
-      "fips": "09003"
+    "northeastern connecticut planning region": {
+      "fips": "09150"
     },
-    "windham county": {
-      "fips": "09015"
+    "northwest hills planning region": {
+      "fips": "09160"
     },
-    "fairfield county": {
-      "fips": "09001"
+    "south central connecticut planning region": {
+      "fips": "09170"
     },
-    "litchfield county": {
-      "fips": "09005"
+    "southeastern connecticut planning region": {
+      "fips": "09180"
+    },
+    "western connecticut planning region": {
+      "fips": "09190"
     }
   },
   "Montana": {
@@ -9403,7 +9409,7 @@
       "fips": "15003"
     },
     "kalawao county": {
-    	"fips": "15005"
+      "fips": "15005"
     },
     "kauai county": {
       "fips": "15007"
