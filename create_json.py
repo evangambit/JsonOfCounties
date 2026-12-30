@@ -2,7 +2,6 @@
 
 import copy, csv, json, math, os, re
 
-from scipy.ndimage import filters
 import shapefile
 
 import matplotlib.pyplot as plt
@@ -12,8 +11,7 @@ import os
 
 pjoin = os.path.join
 
-import shapely
-from shapely import affinity, geometry, ops
+from shapely import geometry
 from shapely.geometry import Point
 from shapely.strtree import STRtree
 
@@ -529,72 +527,66 @@ def get_bordering_pairs(*path):
 					owners.setdefault((min(a, b), max(a, b)), set()).add(s.record.GEOID)
 	return { (a, b) for fipses in owners.values() for a in fipses for b in fipses if a != b }
 
-# Counties facing each other across no more than this much open water count
-# as neighbors.  8 km (5 miles) covers most bridges and short ferries (e.g.
-# Staten Island, the Golden Gate, the Straits of Mackinac), but not the
-# Great Lakes proper.  No gap is between 7.3 and 8.5 km.
-kMaxWaterGapKm = 8
-
-# Islands that are farther from their nearest neighbor than that.
-kIslandNeighbors = {
-	('15003', '15007'),  # Honolulu - Kauai
-	('15003', '15009'),  # Honolulu - Maui
-	('15001', '15009'),  # Hawaii - Maui
-	('25007', '25019'),  # Dukes (Martha's Vineyard) - Nantucket
+# Counties separated by open water but connected by a bridge or tunnel.
+# Checked against the roads in the Census Bureau's TIGER/Line files.
+kBridges = {
+	('06001', '06081'),  # Alameda - San Mateo, CA: San Mateo-Hayward and Dumbarton
+	('06013', '06041'),  # Contra Costa - Marin, CA: Richmond-San Rafael
+	('12081', '12103'),  # Manatee - Pinellas, FL: Sunshine Skyway
+	('24003', '24035'),  # Anne Arundel - Queen Anne's, MD: Chesapeake Bay Bridge
+	('24017', '51099'),  # Charles, MD - King George, VA: Nice
+	('26031', '26097'),  # Cheboygan - Mackinac, MI: Mackinac
+	('34017', '36085'),  # Hudson, NJ - Staten Island, NY: Bayonne
+	('34023', '36085'),  # Middlesex, NJ - Staten Island, NY: Outerbridge Crossing
+	('34039', '36085'),  # Union, NJ - Staten Island, NY: Goethals
+	('36047', '36085'),  # Brooklyn - Staten Island, NY: Verrazzano-Narrows
+	('37015', '37041'),  # Bertie - Chowan, NC: Chowan River
+	('37041', '37187'),  # Chowan - Washington, NC: Albemarle Sound
+	('37055', '37177'),  # Dare - Tyrrell, NC: Alligator River
+	('39043', '39123'),  # Erie - Ottawa, OH: Sandusky Bay
+	('41007', '53049'),  # Clatsop, OR - Pacific, WA: Astoria-Megler
+	('44001', '44005'),  # Bristol - Newport, RI: Mount Hope
+	('44005', '44009'),  # Newport - Washington, RI: Jamestown Verrazzano
+	('51093', '51700'),  # Isle of Wight - Newport News, VA: James River
+	('51103', '51119'),  # Lancaster - Middlesex, VA: Norris
+	('51131', '51810'),  # Northampton - Virginia Beach, VA: Chesapeake Bay Bridge-Tunnel
+	('51650', '51710'),  # Hampton - Norfolk, VA: Hampton Roads
+	('51700', '51800'),  # Newport News - Suffolk, VA: Monitor-Merrimac
+	('53029', '53057'),  # Island - Skagit, WA: Deception Pass
+	('53031', '53035'),  # Jefferson - Kitsap, WA: Hood Canal
 }
 
-def get_narrow_crossings(pairs):
-	"""
-	Returns the pairs of counties whose shorelines are within
-	kMaxWaterGapKm of each other, with no other county's land in between.
-	"""
-	land = {}
-	for s in shapefile.Reader(pjoin('data', 'cb_2025_us_county_500k', 'cb_2025_us_county_500k.shp')):
-		if fips_code_to_name[s.record.STATEFP] in not_states:
-			continue
-		# See get_geometry for why we subtract 360.
-		land[s.record.GEOID] = shapely.transform(
-			geometry.shape(s.shape.__geo_interface__),
-			lambda points: points - np.where(points > 0, [360, 0], 0)
-		).buffer(0)
-	fipses = list(land)
-	tree = STRtree([land[fips] for fips in fipses])
-
-	crossings = set()
-	for a, b in pairs:
-		# Scale degrees to kilometers around the two counties' latitude.
-		lat = math.radians((land[a].centroid.y + land[b].centroid.y) / 2)
-		sx, sy = 111.32 * math.cos(lat), 111.2
-		to_km = lambda shape: affinity.scale(shape, sx, sy, origin=(0, 0))
-		path = geometry.LineString(ops.nearest_points(to_km(land[a]), to_km(land[b])))
-		if path.length > kMaxWaterGapKm:
-			continue
-		nearby = tree.query(affinity.scale(path, 1 / sx, 1 / sy, origin=(0, 0)))
-		if not any(
-			path.intersection(to_km(land[fipses[i]])).length > 0.02
-			for i in nearby if fipses[i] not in (a, b)
-		):
-			crossings.add((a, b))
-	return crossings
+# Island counties with no bridge or land border, linked to the counties
+# they're most naturally connected to.
+kIslandNeighbors = {
+	('02013', '02016'),  # Aleutians East - Aleutians West, AK
+	('15001', '15009'),  # Hawaii - Maui, HI
+	('15003', '15007'),  # Honolulu - Kauai, HI
+	('15003', '15009'),  # Honolulu - Maui, HI
+	('25001', '25007'),  # Barnstable - Dukes (Martha's Vineyard), MA
+	('25007', '25019'),  # Dukes - Nantucket, MA
+	('53055', '53057'),  # San Juan - Skagit, WA
+}
 
 def get_neighbors():
 	"""
 	Lists the counties that share a border with each county, or that are
-	separated from it by only a narrow stretch of open water.
+	connected to it by a bridge or tunnel across open water.
 
 	Counties in the TIGER shapefile extend into the water, so ones on
 	opposite shores share a border.  Those in the cartographic boundary file
 	are clipped to the shoreline, but they're also simplified, which makes a
-	few counties that only touch at a corner share a border.  So counties
-	that share a border in both are neighbors, and those that only share one
-	in the TIGER shapefile are neighbors if the water between them is narrow
-	and no other county lies in between.
+	few counties that only touch at a corner share a border.  So neighbors
+	must share a border in both, or be listed above.
 	"""
-	pairs = get_bordering_pairs('data', 'tl_2025_us_county', 'tl_2025_us_county.shp')
-	land_pairs = pairs & get_bordering_pairs('data', 'cb_2025_us_county_500k', 'cb_2025_us_county_500k.shp')
-	linked = get_narrow_crossings({ (a, b) for a, b in pairs - land_pairs if a < b }) | kIslandNeighbors
+	pairs = (
+		get_bordering_pairs('data', 'tl_2025_us_county', 'tl_2025_us_county.shp') &
+		get_bordering_pairs('data', 'cb_2025_us_county_500k', 'cb_2025_us_county_500k.shp')
+	)
+	for a, b in kBridges | kIslandNeighbors:
+		pairs |= { (a, b), (b, a) }
 	neighbors = { fips: [] for fips in all_fips() }
-	for a, b in sorted(land_pairs | linked | { (b, a) for a, b in linked }):
+	for a, b in sorted(pairs):
 		neighbors[a].append(b)
 	return { fips: { 'neighbors': n } for fips, n in neighbors.items() }
 
@@ -1509,6 +1501,10 @@ def get_health():
 			value = row[column] if column is not None else ''
 			# round() drops floating-point noise like 56.00000000000001.
 			h[name] = round(float(value) * multiplier, 10) if value != '' else None
+		if row['fipscode'] == '15005':
+			# Kalawao County, HI has about 80 people, but the file gives it
+			# 435 voting-age citizens.
+			h['# Voting-Age Citizens'] = None
 		r[row['fipscode']] = {
 			'health': h
 		}
@@ -1573,7 +1569,12 @@ if __name__ == '__main__':
 	merger.merge_with_fips(get_zips())
 	merger.merge_with_fips(get_demographics())
 	merger.merge_with_fips(get_cdc_deaths(), missing=kNewFips)
-	merger.merge_with_fips(get_labor_force(), missing={'15005'})
+	# Connecticut's planning regions are only in the BLS's own files, which
+	# have to be saved by hand (get_labor_force warns if any are missing).
+	labor_force = get_labor_force()
+	merger.merge_with_fips(labor_force, missing={'15005'} | {
+		fips for fips in all_fips('Connecticut') if fips not in labor_force
+	})
 	merger.merge_with_fips(get_life_expectancy(), missing=kNewFips)
 
 	merger.merge_with_fips(get_fatal_police_shootings(merger))
