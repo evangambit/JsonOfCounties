@@ -1510,6 +1510,86 @@ def get_health():
 		}
 	return r
 
+def get_zillow(fn, key):
+	"""
+	Reads one of Zillow's monthly county indexes
+	(https://www.zillow.com/research/data/) into
+	{ fips: { key: { "2025-12": dollars } } }, keeping December of every year
+	and the most recent month.
+	"""
+	r = {}
+	with open(pjoin('data', fn), 'r', encoding='utf-8') as f:
+		reader = csv.DictReader(f)
+		months = [c for c in reader.fieldnames if re.match(r"^\d{4}-\d\d-\d\d$", c)]
+		months = [m for m in months if m[5:7] == '12' or m == months[-1]]
+		for row in reader:
+			values = { m[:7]: round(float(row[m])) for m in months if row[m] != '' }
+			if values:
+				r[row['StateCodeFIPS'].zfill(2) + row['MunicipalCodeFIPS'].zfill(3)] = { key: values }
+	return r
+
+kMigrationYears = '2023-2024'
+
+def get_migration_flows():
+	"""
+	Reads the IRS's county-to-county migration data
+	(https://www.irs.gov/statistics/soi-tax-stats-migration-data), which
+	compares the addresses on people's tax returns in two consecutive years.
+	Returns (totals, flows):
+	  totals: { fips: { "in": flow, "out": flow, "stayed": flow } }
+	  flows: { (from_fips, to_fips): flow }
+	where a flow is { "households", "people", "income" } or None if the IRS
+	doesn't publish it, which it doesn't for flows of under 20 households.
+	"""
+	totals = { fips: { 'in': None, 'out': None, 'stayed': None } for fips in all_fips() }
+	flows = {}
+	for direction, here, there in [('in', 'y2', 'y1'), ('out', 'y1', 'y2')]:
+		fn = f'irs-county-{direction}flow-{kMigrationYears}.csv'
+		with open(pjoin('data', fn), 'r', encoding='utf-8-sig', errors='replace') as f:
+			for row in csv.DictReader(f):
+				if row['n1'] == '-1':
+					continue
+				a = row[f'{here}_statefips'] + row[f'{here}_countyfips']
+				b = row[f'{there}_statefips'] + row[f'{there}_countyfips']
+				flow = {
+					'households': int(row['n1']),  # Tax returns
+					'people': int(row['n2']),  # Filers and dependents
+					'income': int(row['agi']) * 1000,  # Adjusted gross income, in $1,000s
+				}
+				if b == '96000':  # Everywhere else, including abroad
+					totals[a][direction] = flow
+				elif b == a:
+					totals[a]['stayed'] = flow
+				elif b in totals:
+					pair = (b, a) if direction == 'in' else (a, b)
+					assert flows.setdefault(pair, flow) == flow, pair
+	return totals, flows
+
+def get_migration():
+	totals, flows = get_migration_flows()
+	origins = { fips: [] for fips in totals }
+	destinations = { fips: [] for fips in totals }
+	for (a, b), flow in flows.items():
+		origins[b].append((-flow['people'], a))
+		destinations[a].append((-flow['people'], b))
+	return {
+		fips: {
+			'migration': {
+				**totals[fips],
+				'top-origins': [f for _, f in sorted(origins[fips])[:5]],
+				'top-destinations': [f for _, f in sorted(destinations[fips])[:5]],
+			}
+		} for fips in totals
+	}
+
+def write_migration_csv():
+	_, flows = get_migration_flows()
+	with open('migration.csv', 'w', newline='') as f:
+		writer = csv.writer(f, lineterminator='\n')
+		writer.writerow(['from', 'to', 'households', 'people', 'income'])
+		for (a, b), flow in sorted(flows.items()):
+			writer.writerow([a, b, flow['households'], flow['people'], flow['income']])
+
 def get_life_expectancy():
 	with open(pjoin('data', 'Life Expectancy And Mortality Risk By County 1980-2014.csv'), 'r') as f:
 		reader = csv.reader(f, delimiter='\t')
@@ -1632,6 +1712,14 @@ if __name__ == '__main__':
 	merger.merge_with_fips(get_health())
 	merger.merge_with_fips(get_rural_urban_code())
 	merger.merge_with_fips(get_neighbors())
+
+	# Zillow doesn't cover every county, and still uses Connecticut's old ones.
+	for fn, key in [('zillow-home-values.csv', 'home-value'), ('zillow-rents.csv', 'rent')]:
+		values = get_zillow(fn, key)
+		merger.merge_with_fips(values, missing=set(all_fips()) - set(values))
+
+	merger.merge_with_fips(get_migration())
+	write_migration_csv()
 
 	# Convert from { "Alabama": { "clay county": { "fips": "01027" } } } to [ { "fips": "01027", name": "clay county", "state": "AL" } ]
 	counties = []
