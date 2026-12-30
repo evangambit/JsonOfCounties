@@ -2,7 +2,6 @@
 
 import copy, csv, json, math, os, re
 
-from scipy.ndimage import filters
 import shapefile
 
 import matplotlib.pyplot as plt
@@ -509,6 +508,87 @@ def get_geometry():
 		}
 
 	return counties
+
+def get_bordering_pairs(*path):
+	"""
+	Returns (fips, fips) for every two counties in a shapefile that share a
+	border.  Such counties share its exact vertices, so we look for line
+	segments in common.  Counties that only touch at a corner don't count.
+	"""
+	owners = {}
+	for s in shapefile.Reader(pjoin(*path)):
+		if fips_code_to_name[s.record.STATEFP] in not_states:
+			continue
+		ends = list(s.shape.parts[1:]) + [len(s.shape.points)]
+		for start, end in zip(s.shape.parts, ends):
+			ring = s.shape.points[start:end]
+			for a, b in zip(ring, ring[1:]):
+				if a != b:
+					owners.setdefault((min(a, b), max(a, b)), set()).add(s.record.GEOID)
+	return { (a, b) for fipses in owners.values() for a in fipses for b in fipses if a != b }
+
+# Counties separated by open water but connected by a bridge or tunnel.
+# Checked against the roads in the Census Bureau's TIGER/Line files.
+kBridges = {
+	('06001', '06081'),  # Alameda - San Mateo, CA: San Mateo-Hayward and Dumbarton
+	('06013', '06041'),  # Contra Costa - Marin, CA: Richmond-San Rafael
+	('12081', '12103'),  # Manatee - Pinellas, FL: Sunshine Skyway
+	('24003', '24035'),  # Anne Arundel - Queen Anne's, MD: Chesapeake Bay Bridge
+	('24017', '51099'),  # Charles, MD - King George, VA: Nice
+	('26031', '26097'),  # Cheboygan - Mackinac, MI: Mackinac
+	('34017', '36085'),  # Hudson, NJ - Staten Island, NY: Bayonne
+	('34023', '36085'),  # Middlesex, NJ - Staten Island, NY: Outerbridge Crossing
+	('34039', '36085'),  # Union, NJ - Staten Island, NY: Goethals
+	('36047', '36085'),  # Brooklyn - Staten Island, NY: Verrazzano-Narrows
+	('37015', '37041'),  # Bertie - Chowan, NC: Chowan River
+	('37041', '37187'),  # Chowan - Washington, NC: Albemarle Sound
+	('37055', '37177'),  # Dare - Tyrrell, NC: Alligator River
+	('39043', '39123'),  # Erie - Ottawa, OH: Sandusky Bay
+	('41007', '53049'),  # Clatsop, OR - Pacific, WA: Astoria-Megler
+	('44001', '44005'),  # Bristol - Newport, RI: Mount Hope
+	('44005', '44009'),  # Newport - Washington, RI: Jamestown Verrazzano
+	('51093', '51700'),  # Isle of Wight - Newport News, VA: James River
+	('51103', '51119'),  # Lancaster - Middlesex, VA: Norris
+	('51131', '51810'),  # Northampton - Virginia Beach, VA: Chesapeake Bay Bridge-Tunnel
+	('51650', '51710'),  # Hampton - Norfolk, VA: Hampton Roads
+	('51700', '51800'),  # Newport News - Suffolk, VA: Monitor-Merrimac
+	('53029', '53057'),  # Island - Skagit, WA: Deception Pass
+	('53031', '53035'),  # Jefferson - Kitsap, WA: Hood Canal
+}
+
+# Island counties with no bridge or land border, linked to the counties
+# they're most naturally connected to.
+kIslandNeighbors = {
+	('02013', '02016'),  # Aleutians East - Aleutians West, AK
+	('15001', '15009'),  # Hawaii - Maui, HI
+	('15003', '15007'),  # Honolulu - Kauai, HI
+	('15003', '15009'),  # Honolulu - Maui, HI
+	('25001', '25007'),  # Barnstable - Dukes (Martha's Vineyard), MA
+	('25007', '25019'),  # Dukes - Nantucket, MA
+	('53055', '53057'),  # San Juan - Skagit, WA
+}
+
+def get_neighbors():
+	"""
+	Lists the counties that share a border with each county, or that are
+	connected to it by a bridge or tunnel across open water.
+
+	Counties in the TIGER shapefile extend into the water, so ones on
+	opposite shores share a border.  Those in the cartographic boundary file
+	are clipped to the shoreline, but they're also simplified, which makes a
+	few counties that only touch at a corner share a border.  So neighbors
+	must share a border in both, or be listed above.
+	"""
+	pairs = (
+		get_bordering_pairs('data', 'tl_2025_us_county', 'tl_2025_us_county.shp') &
+		get_bordering_pairs('data', 'cb_2025_us_county_500k', 'cb_2025_us_county_500k.shp')
+	)
+	for a, b in kBridges | kIslandNeighbors:
+		pairs |= { (a, b), (b, a) }
+	neighbors = { fips: [] for fips in all_fips() }
+	for a, b in sorted(pairs):
+		neighbors[a].append(b)
+	return { fips: { 'neighbors': n } for fips, n in neighbors.items() }
 
 class Locator:
 	"""
@@ -1052,6 +1132,17 @@ def get_poverty():
 			}
 	return fips2poverty
 
+def get_rural_urban_code():
+	"""
+	The USDA's Rural-Urban Continuum Codes (2023), from 1 (metro area of at
+	least 1 million people) to 9 (rural and not adjacent to a metro area).
+	"""
+	return {
+		fips: { 'rural-urban-code': int(attrs['RUCC_2023']) }
+		for fips, attrs in read_ers('ers-rural-urban-codes.csv').items()
+		if attrs.get('RUCC_2023', '').isdigit()
+	}
+
 def get_education():
 	columns = {
 		'less-than-high-school': 'Percent of adults who are not high school graduates, 2019-23',
@@ -1333,6 +1424,8 @@ def get_industry():
 # https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation
 # The file's second header row holds measure codes, e.g. "v002_rawvalue".
 # Proportions are converted to percentages to match earlier releases.
+# Measures published with a 95% confidence interval also get "<name> (Low)"
+# and "<name> (High)".
 kHealthMeasures = [
 	# (name, column, multiplier)
 	('% Fair or Poor Health', 'v002_rawvalue', 100),
@@ -1362,6 +1455,21 @@ kHealthMeasures = [
 	# Average 3rd-grade test scores, in grade levels (3 = at grade level).
 	('3rd Grade Reading Score', 'v159_rawvalue', 1),
 	('3rd Grade Math Score', 'v160_rawvalue', 1),
+	('Median Household Income', 'v063_rawvalue', 1),
+	('Life Expectancy', 'v147_rawvalue', 1),
+	('% Homeowners', 'v153_rawvalue', 100),
+	('% Severe Housing Cost Burden', 'v154_rawvalue', 100),
+	('% With Broadband Access', 'v166_rawvalue', 100),
+	('% Rural', 'v058_rawvalue', 100),
+	# The denominator of voter turnout.  We don't use the turnout itself, since
+	# some of its vote counts are incomplete (e.g. Jackson County, MO); see
+	# 'elections' for votes.
+	('# Voting-Age Citizens', 'v177_denominator', 1),
+	# Membership associations per 10,000 people.
+	('Social Association Rate', 'v140_rawvalue', 1),
+	('% Feeling Lonely', 'v183_rawvalue', 100),
+	# Deaths per 100,000 people.
+	('Drug Overdose Death Rate', 'v138_rawvalue', 1),
 ]
 
 def get_health():
@@ -1370,16 +1478,33 @@ def get_health():
 		next(reader)  # Human-readable names
 		header = next(reader)
 		rows = list(reader)
+	rows = [dict(zip(header, row)) for row in rows]
+
+	measures = []
+	for name, column, multiplier in kHealthMeasures:
+		measures.append((name, column, multiplier))
+		# Other columns (e.g. "v044_numerator") are only part of the measure
+		# that the interval is for.
+		if column is None or not column.endswith('_rawvalue'):
+			continue
+		low, high = [column.replace('_rawvalue', suffix) for suffix in ('_cilow', '_cihigh')]
+		if any(row.get(low, '') != '' for row in rows):
+			measures.append((f'{name} (Low)', low, multiplier))
+			measures.append((f'{name} (High)', high, multiplier))
+
 	r = {}
 	for row in rows:
-		row = dict(zip(header, row))
 		if row['countycode'] == '000':  # State and national totals
 			continue
 		h = {}
-		for name, column, multiplier in kHealthMeasures:
+		for name, column, multiplier in measures:
 			value = row[column] if column is not None else ''
 			# round() drops floating-point noise like 56.00000000000001.
 			h[name] = round(float(value) * multiplier, 10) if value != '' else None
+		if row['fipscode'] == '15005':
+			# Kalawao County, HI has about 80 people, but the file gives it
+			# 435 voting-age citizens.
+			h['# Voting-Age Citizens'] = None
 		r[row['fipscode']] = {
 			'health': h
 		}
@@ -1444,7 +1569,12 @@ if __name__ == '__main__':
 	merger.merge_with_fips(get_zips())
 	merger.merge_with_fips(get_demographics())
 	merger.merge_with_fips(get_cdc_deaths(), missing=kNewFips)
-	merger.merge_with_fips(get_labor_force(), missing={'15005'})
+	# Connecticut's planning regions are only in the BLS's own files, which
+	# have to be saved by hand (get_labor_force warns if any are missing).
+	labor_force = get_labor_force()
+	merger.merge_with_fips(labor_force, missing={'15005'} | {
+		fips for fips in all_fips('Connecticut') if fips not in labor_force
+	})
 	merger.merge_with_fips(get_life_expectancy(), missing=kNewFips)
 
 	merger.merge_with_fips(get_fatal_police_shootings(merger))
@@ -1500,6 +1630,8 @@ if __name__ == '__main__':
 	})
 
 	merger.merge_with_fips(get_health())
+	merger.merge_with_fips(get_rural_urban_code())
+	merger.merge_with_fips(get_neighbors())
 
 	# Convert from { "Alabama": { "clay county": { "fips": "01027" } } } to [ { "fips": "01027", name": "clay county", "state": "AL" } ]
 	counties = []

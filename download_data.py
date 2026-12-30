@@ -5,14 +5,15 @@ to re-run.
 
   python download_data.py
 
-Downloads about 420 MB:
+Downloads about 430 MB:
   data/tl_2025_us_county/              Census TIGER/Line 2025 county shapefile
+  data/cb_2025_us_county_500k/         Census county shapes clipped to the shoreline, 2025
   data/cc-est2019-alldata.csv          Census county population by age/sex/race, 2010-2019
   data/cc-est2025-alldata.csv          Census county population by age/sex/race, 2020-2025
   data/cbp23co.txt                     Census County Business Patterns, 2023
   data/gazetteer/                      Census Gazetteer: centers of places, towns and zip codes
   data/covid-vaccinations-monthly.csv  CDC county vaccination rates, first day of each month
-  data/ers-*.csv                       USDA county education, poverty and unemployment
+  data/ers-*.csv                       USDA county education, poverty, unemployment and rural-urban codes
   data/chr-analytic-data-2025.csv      County Health Rankings, 2025
   data/fatal-police-shootings-data-v2.csv   Washington Post fatal police shootings, 2015-2024
   data/2024_US_County_Level_Presidential_Results.csv
@@ -74,6 +75,11 @@ if __name__ == '__main__':
 		pjoin(kDataDir, 'tl_2025_us_county'),
 		[f'tl_2025_us_county.{ext}' for ext in ['shp', 'shx', 'dbf', 'prj', 'cpg']],
 	)
+	download_zip(
+		f'{census}/geo/tiger/GENZ2025/shp/cb_2025_us_county_500k.zip',
+		pjoin(kDataDir, 'cb_2025_us_county_500k'),
+		[f'cb_2025_us_county_500k.{ext}' for ext in ['shp', 'shx', 'dbf', 'prj', 'cpg']],
+	)
 
 	# Note: these files are Latin-1 encoded; create_json.py reads them as such.
 	for years in ['2010-2019', '2020-2025']:
@@ -114,6 +120,7 @@ if __name__ == '__main__':
 		('ers-education.csv', '5495/educational-attainment-for-adults-age-25-and-older-for-the-united-states-states-and-counties-1970-2023.csv'),
 		('ers-poverty.csv', '5496/poverty-estimates-for-the-united-states-states-and-counties-2023.csv'),
 		('ers-unemployment.csv', '5497/unemployment-and-median-household-income-for-the-united-states-states-and-counties-2000-23.csv'),
+		('ers-rural-urban-codes.csv', '5768/2023-rural-urban-continuum-codes.csv'),
 	]:
 		download_file(f'{ers}/{path}', pjoin(kDataDir, fn))
 
