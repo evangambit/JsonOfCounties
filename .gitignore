@@ -1,5 +1,6 @@
 # Inputs fetched by download_data.py
 data/tl_2025_us_county/
+data/cb_2025_us_county_500k/
 data/cc-est2019-alldata.csv
 data/cc-est2025-alldata.csv
 data/cbp23co.txt

@@ -12,7 +12,8 @@ import os
 
 pjoin = os.path.join
 
-from shapely import geometry
+import shapely
+from shapely import affinity, geometry, ops
 from shapely.geometry import Point
 from shapely.strtree import STRtree
 
@@ -509,6 +510,93 @@ def get_geometry():
 		}
 
 	return counties
+
+def get_bordering_pairs(*path):
+	"""
+	Returns (fips, fips) for every two counties in a shapefile that share a
+	border.  Such counties share its exact vertices, so we look for line
+	segments in common.  Counties that only touch at a corner don't count.
+	"""
+	owners = {}
+	for s in shapefile.Reader(pjoin(*path)):
+		if fips_code_to_name[s.record.STATEFP] in not_states:
+			continue
+		ends = list(s.shape.parts[1:]) + [len(s.shape.points)]
+		for start, end in zip(s.shape.parts, ends):
+			ring = s.shape.points[start:end]
+			for a, b in zip(ring, ring[1:]):
+				if a != b:
+					owners.setdefault((min(a, b), max(a, b)), set()).add(s.record.GEOID)
+	return { (a, b) for fipses in owners.values() for a in fipses for b in fipses if a != b }
+
+# Counties facing each other across no more than this much open water count
+# as neighbors.  8 km (5 miles) covers most bridges and short ferries (e.g.
+# Staten Island, the Golden Gate, the Straits of Mackinac), but not the
+# Great Lakes proper.  No gap is between 7.3 and 8.5 km.
+kMaxWaterGapKm = 8
+
+# Islands that are farther from their nearest neighbor than that.
+kIslandNeighbors = {
+	('15003', '15007'),  # Honolulu - Kauai
+	('15003', '15009'),  # Honolulu - Maui
+	('15001', '15009'),  # Hawaii - Maui
+	('25007', '25019'),  # Dukes (Martha's Vineyard) - Nantucket
+}
+
+def get_narrow_crossings(pairs):
+	"""
+	Returns the pairs of counties whose shorelines are within
+	kMaxWaterGapKm of each other, with no other county's land in between.
+	"""
+	land = {}
+	for s in shapefile.Reader(pjoin('data', 'cb_2025_us_county_500k', 'cb_2025_us_county_500k.shp')):
+		if fips_code_to_name[s.record.STATEFP] in not_states:
+			continue
+		# See get_geometry for why we subtract 360.
+		land[s.record.GEOID] = shapely.transform(
+			geometry.shape(s.shape.__geo_interface__),
+			lambda points: points - np.where(points > 0, [360, 0], 0)
+		).buffer(0)
+	fipses = list(land)
+	tree = STRtree([land[fips] for fips in fipses])
+
+	crossings = set()
+	for a, b in pairs:
+		# Scale degrees to kilometers around the two counties' latitude.
+		lat = math.radians((land[a].centroid.y + land[b].centroid.y) / 2)
+		sx, sy = 111.32 * math.cos(lat), 111.2
+		to_km = lambda shape: affinity.scale(shape, sx, sy, origin=(0, 0))
+		path = geometry.LineString(ops.nearest_points(to_km(land[a]), to_km(land[b])))
+		if path.length > kMaxWaterGapKm:
+			continue
+		nearby = tree.query(affinity.scale(path, 1 / sx, 1 / sy, origin=(0, 0)))
+		if not any(
+			path.intersection(to_km(land[fipses[i]])).length > 0.02
+			for i in nearby if fipses[i] not in (a, b)
+		):
+			crossings.add((a, b))
+	return crossings
+
+def get_neighbors():
+	"""
+	Lists the counties that share a border with each county, or that are
+	separated from it by only a narrow stretch of open water.
+
+	Counties in the TIGER shapefile extend into the water, so ones on
+	opposite shores share a border.  Those in the cartographic boundary file
+	are clipped to the shoreline, but they're also simplified, which makes a
+	few counties that only touch at a corner share a border.  So counties
+	that share a border in both are neighbors, and those that only share one
+	in the TIGER shapefile are neighbors if the water between them is narrow
+	and no other county lies in between.
+	"""
+	pairs = get_bordering_pairs('data', 'tl_2025_us_county', 'tl_2025_us_county.shp')
+	land_pairs = pairs & get_bordering_pairs('data', 'cb_2025_us_county_500k', 'cb_2025_us_county_500k.shp')
+	linked = get_narrow_crossings({ (a, b) for a, b in pairs - land_pairs if a < b }) | kIslandNeighbors
+	neighbors = { fips: [] for fips in all_fips() }
+	for a, b in sorted(land_pairs | linked | { (b, a) for a, b in linked }):
+		neighbors[a].append(b)
+	return { fips: { 'neighbors': n } for fips, n in neighbors.items() }
 
 class Locator:
 	"""
@@ -1052,6 +1140,17 @@ def get_poverty():
 			}
 	return fips2poverty
 
+def get_rural_urban_code():
+	"""
+	The USDA's Rural-Urban Continuum Codes (2023), from 1 (metro area of at
+	least 1 million people) to 9 (rural and not adjacent to a metro area).
+	"""
+	return {
+		fips: { 'rural-urban-code': int(attrs['RUCC_2023']) }
+		for fips, attrs in read_ers('ers-rural-urban-codes.csv').items()
+		if attrs.get('RUCC_2023', '').isdigit()
+	}
+
 def get_education():
 	columns = {
 		'less-than-high-school': 'Percent of adults who are not high school graduates, 2019-23',
@@ -1333,6 +1432,8 @@ def get_industry():
 # https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation
 # The file's second header row holds measure codes, e.g. "v002_rawvalue".
 # Proportions are converted to percentages to match earlier releases.
+# Measures published with a 95% confidence interval also get "<name> (Low)"
+# and "<name> (High)".
 kHealthMeasures = [
 	# (name, column, multiplier)
 	('% Fair or Poor Health', 'v002_rawvalue', 100),
@@ -1362,6 +1463,21 @@ kHealthMeasures = [
 	# Average 3rd-grade test scores, in grade levels (3 = at grade level).
 	('3rd Grade Reading Score', 'v159_rawvalue', 1),
 	('3rd Grade Math Score', 'v160_rawvalue', 1),
+	('Median Household Income', 'v063_rawvalue', 1),
+	('Life Expectancy', 'v147_rawvalue', 1),
+	('% Homeowners', 'v153_rawvalue', 100),
+	('% Severe Housing Cost Burden', 'v154_rawvalue', 100),
+	('% With Broadband Access', 'v166_rawvalue', 100),
+	('% Rural', 'v058_rawvalue', 100),
+	# The denominator of voter turnout.  We don't use the turnout itself, since
+	# some of its vote counts are incomplete (e.g. Jackson County, MO); see
+	# 'elections' for votes.
+	('# Voting-Age Citizens', 'v177_denominator', 1),
+	# Membership associations per 10,000 people.
+	('Social Association Rate', 'v140_rawvalue', 1),
+	('% Feeling Lonely', 'v183_rawvalue', 100),
+	# Deaths per 100,000 people.
+	('Drug Overdose Death Rate', 'v138_rawvalue', 1),
 ]
 
 def get_health():
@@ -1370,13 +1486,26 @@ def get_health():
 		next(reader)  # Human-readable names
 		header = next(reader)
 		rows = list(reader)
+	rows = [dict(zip(header, row)) for row in rows]
+
+	measures = []
+	for name, column, multiplier in kHealthMeasures:
+		measures.append((name, column, multiplier))
+		# Other columns (e.g. "v044_numerator") are only part of the measure
+		# that the interval is for.
+		if column is None or not column.endswith('_rawvalue'):
+			continue
+		low, high = [column.replace('_rawvalue', suffix) for suffix in ('_cilow', '_cihigh')]
+		if any(row.get(low, '') != '' for row in rows):
+			measures.append((f'{name} (Low)', low, multiplier))
+			measures.append((f'{name} (High)', high, multiplier))
+
 	r = {}
 	for row in rows:
-		row = dict(zip(header, row))
 		if row['countycode'] == '000':  # State and national totals
 			continue
 		h = {}
-		for name, column, multiplier in kHealthMeasures:
+		for name, column, multiplier in measures:
 			value = row[column] if column is not None else ''
 			# round() drops floating-point noise like 56.00000000000001.
 			h[name] = round(float(value) * multiplier, 10) if value != '' else None
@@ -1500,6 +1629,8 @@ if __name__ == '__main__':
 	})
 
 	merger.merge_with_fips(get_health())
+	merger.merge_with_fips(get_rural_urban_code())
+	merger.merge_with_fips(get_neighbors())
 
 	# Convert from { "Alabama": { "clay county": { "fips": "01027" } } } to [ { "fips": "01027", name": "clay county", "state": "AL" } ]
 	counties = []

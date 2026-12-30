@@ -124,11 +124,18 @@ An example entry:
     },
     "health": {
       "% Fair or Poor Health": 12.2,
-      "Average Number of Physically Unhealthy Days": 3.203810979,
-      "Average Number of Mentally Unhealthy Days": 4.3720322417,
+      "% Fair or Poor Health (Low)": 11.0,
+      "% Fair or Poor Health (High)": 13.6,
       // ...
-      "% Long Commute - Drives Alone": 29.8
-    }
+      "Drug Overdose Death Rate (High)": 25.613295258
+    },
+    "rural-urban-code": 1,
+    "neighbors": [
+      "55027",
+      "55055",
+      // ...
+      "55131"
+    ]
   },
   // ...
 ]
@@ -168,9 +175,13 @@ Files marked "downloaded" are too large for the repository; `download_data.py` f
 
 14. County industry data is the Census Bureau's 2023 [County Business Patterns](https://www.census.gov/programs-surveys/cbp.html) (downloaded), broken down by two-digit NAICS sector.  Payroll is annual, in dollars.
 
-15. County health data is from the 2025 [County Health Rankings](https://www.countyhealthrankings.org) ([credits](https://www.countyhealthrankings.org/credits)) (downloaded).  "Violent Crime Rate" is no longer published, so it is null.  "3rd Grade Reading Score" and "3rd Grade Math Score" are average public school test scores in grade levels (3 means at grade level), which CHR takes from the [Stanford Education Data Archive](https://edopportunity.org/); they are missing where states or counties have too few results, including all of Texas for reading and Connecticut's planning regions for both.
+15. County health data is from the 2025 [County Health Rankings](https://www.countyhealthrankings.org) ([credits](https://www.countyhealthrankings.org/credits)) (downloaded).  "Violent Crime Rate" is no longer published, so it is null.  "3rd Grade Reading Score" and "3rd Grade Math Score" are average public school test scores in grade levels (3 means at grade level), which CHR takes from the [Stanford Education Data Archive](https://edopportunity.org/); they are missing where states or counties have too few results, including all of Texas for reading and Connecticut's planning regions for both.  Measures that CHR publishes with a 95% confidence interval also have its ends, as "(Low)" and "(High)", e.g. "% Smokers (Low)"; the others have no published interval.  "Median Household Income" is in dollars.  "# Voting-Age Citizens" is an estimate, and can be divided into the `elections` 2020 total to estimate turnout (in very small counties the result can be over 100%). "Social Association Rate" is membership associations per 10,000 people, and "Drug Overdose Death Rate" is deaths per 100,000 people.  "Life Expectancy" is more recent than the top-level `life-expectancy` (source 16), but "Life Expectancy" and "# Voting-Age Citizens" are missing for Connecticut's planning regions, and "# Voting-Age Citizens" is also missing for Alaska.  CHR's [documentation](https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation) gives the years each measure covers.
 
 16. Life expectancy (2014) from the [Institute for Health Metrics and Evaluation](http://ghdx.healthdata.org/us-data) which I've copied to [this google sheet](https://docs.google.com/spreadsheets/d/14Z6waBMXiKBTRjYkCHo_HsIaXpwjVgfU/edit?usp=sharing&ouid=112327010154857432489&rtpof=true&sd=true)
+
+17. `rural-urban-code` is the USDA's 2023 [Rural-Urban Continuum Code](https://www.ers.usda.gov/data-products/rural-urban-continuum-codes) (downloaded): 1-3 are counties in metro areas (of at least 1 million people, 250,000 to 1 million, and fewer than 250,000), and 4-9 are other counties, by the size of their urban population (4-5: at least 20,000; 6-7: 5,000 to 20,000; 8-9: fewer than 5,000).  Of the nonmetro codes, even ones are adjacent to a metro area and odd ones aren't.
+
+18. `neighbors` lists the FIPS codes of the counties that share a border with each county, including along rivers.  Counties facing each other across open water (the ocean, the Great Lakes, and large bays, sounds and estuaries) count as neighbors only if their shorelines are within 8 km (5 miles) with no other county in between, which covers, for example, Staten Island, the Golden Gate and the Straits of Mackinac.  The islands beyond that are linked by hand: Kauai, Honolulu, Maui and Hawaii counties in a chain, and Nantucket to Dukes County (Martha's Vineyard).  Counties that only touch at a corner aren't neighbors.  It's computed from the shapefile in source 1 and the Census Bureau's [cartographic boundary file](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html), which is clipped to the shoreline (downloaded).
 
 Note that this "counties.json" does NOT contain a superset of each data source.  For instance the racial/age demographic breakdown provided by "cc-est2025-alldata.csv" is extremely specific (giving race/sex break downs for every age bucket for every year!) but we don't include all of that in counties.json.
 
@@ -179,7 +190,7 @@ Fortunately, it shouldn't be too hard for somebody with some Python experience t
 ## How to (Re)Generate
 
 ```Bash
-# Downloads the inputs that aren't in the repo (about 420 MB).  Needed once.
+# Downloads the inputs that aren't in the repo (about 430 MB).  Needed once.
 # It also lists the BLS files you need to save by hand (see source 4).
 $ python download_data.py
 
@@ -234,6 +245,8 @@ US Census Bureau. (2026). County Population by Characteristics: 2020-2025. The U
 US Census Bureau. (2025). County Business Patterns: 2023. The United States Census Bureau. https://www.census.gov/programs-surveys/cbp.html
 
 U.S. Department of Agriculture, Economic Research Service. (2025). County-level Data Sets: education, poverty, and unemployment. https://www.ers.usda.gov/data-products/county-level-data-sets
+
+U.S. Department of Agriculture, Economic Research Service. (2024). Rural-Urban Continuum Codes, 2023. https://www.ers.usda.gov/data-products/rural-urban-continuum-codes
 
 USAFacts. (2023, July 31). US Coronavirus Cases and Deaths. USAFacts.Org. https://usafacts.org/visualizations/coronavirus-covid-19-spread-map/
 
