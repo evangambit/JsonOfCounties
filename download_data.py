@@ -5,7 +5,7 @@ to re-run.
 
   python download_data.py
 
-Downloads about 430 MB:
+Downloads about 450 MB:
   data/tl_2025_us_county/              Census TIGER/Line 2025 county shapefile
   data/cb_2025_us_county_500k/         Census county shapes clipped to the shoreline, 2025
   data/cc-est2019-alldata.csv          Census county population by age/sex/race, 2010-2019
@@ -17,6 +17,8 @@ Downloads about 430 MB:
   data/chr-analytic-data-2025.csv      County Health Rankings, 2025
   data/fatal-police-shootings-data-v2.csv   Washington Post fatal police shootings, 2015-2024
   data/2024_US_County_Level_Presidential_Results.csv
+  data/zillow-*.csv                    Zillow home values and rents (updated monthly)
+  data/irs-county-*.csv                IRS county-to-county migration, 2023-2024
 
 One input can't be downloaded by a script, because bls.gov refuses
 automated downloads: the BLS county labor force files for 2022 onward.
@@ -138,6 +140,24 @@ if __name__ == '__main__':
 		'https://raw.githubusercontent.com/tonmcg/US_County_Level_Election_Results_08-24/master/2024_US_County_Level_Presidential_Results.csv',
 		pjoin(kDataDir, '2024_US_County_Level_Presidential_Results.csv'),
 	)
+
+	# Zillow replaces these every month.  Delete them to get the latest.
+	zillow = 'https://files.zillowstatic.com/research/public_csvs'
+	download_file(
+		f'{zillow}/zhvi/County_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv',
+		pjoin(kDataDir, 'zillow-home-values.csv'),
+	)
+	download_file(
+		f'{zillow}/zori/County_zori_uc_sfrcondomfr_sm_month.csv',
+		pjoin(kDataDir, 'zillow-rents.csv'),
+	)
+
+	# https://www.irs.gov/statistics/soi-tax-stats-migration-data
+	for direction in ['in', 'out']:
+		download_file(
+			f'https://www.irs.gov/pub/irs-soi/county{direction}flow2324.csv',
+			pjoin(kDataDir, f'irs-county-{direction}flow-2023-2024.csv'),
+		)
 
 	missing = [
 		f'laucnty{yy}.xlsx' for yy in ['22', '23', '24', '25']

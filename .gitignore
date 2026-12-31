@@ -10,6 +10,8 @@ data/ers-*.csv
 data/chr-analytic-data-2025.csv
 data/fatal-police-shootings-data-v2.csv
 data/2024_US_County_Level_Presidential_Results.csv
+data/zillow-*.csv
+data/irs-county-*.csv
 *.part
 
 # BLS county files, saved by hand (see download_data.py)

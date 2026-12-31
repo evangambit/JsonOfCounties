@@ -2,7 +2,7 @@
 
 This is a repository of various data, broken down by US county.
 
-While most of this repository is dedicated to providing the data and code that I used to produce the final dataset, the dataset itself is simply "counties.json".
+While most of this repository is dedicated to providing the data and code that I used to produce the final dataset, the dataset itself is simply "counties.json" (also available as "counties.csv").  "migration.csv" has the number of people who moved between pairs of counties, where the IRS publishes it (see source 20).
 
 An example entry:
 
@@ -135,7 +135,26 @@ An example entry:
       "55055",
       // ...
       "55131"
-    ]
+    ],
+    "home-value": {
+      "2000-12": 187365,
+      "2001-12": 198130,
+      // ...
+      "2026-11": 496030
+    },
+    "rent": {
+      "2016-12": 1185,
+      "2017-12": 1201,
+      // ...
+      "2026-11": 1821
+    },
+    "migration": {
+      "in": {"households": 10870, "people": 17608, "income": 1037507000},
+      "out": {"households": 10747, "people": 16443, "income": 988838000},
+      "stayed": {"households": 179932, "people": 369259, "income": 24941323000},
+      "top-origins": ["55079", "55131", "55101", "55025", "55055"],
+      "top-destinations": ["55079", "55131", "55055", "55025", "55101"]
+    }
   },
   // ...
 ]
@@ -143,7 +162,7 @@ An example entry:
 
 ## Sources
 
-Counties are those of the Census Bureau's 2025 county list (3,144 counties and county equivalents).  In 2022 Connecticut replaced its eight counties with nine planning regions, which the Census Bureau and other federal agencies now treat as county equivalents, so Connecticut appears here as its planning regions.  Sources that predate the change (CDC deaths, life expectancy, 2008-2020 elections, COVID counts, cost of living) have no data for Connecticut.  Likewise for Chugach and Copper River Census Areas, Alaska, which replaced Valdez-Cordova Census Area in 2019.
+Counties are those of the Census Bureau's 2025 county list (3,144 counties and county equivalents).  In 2022 Connecticut replaced its eight counties with nine planning regions, which the Census Bureau and other federal agencies now treat as county equivalents, so Connecticut appears here as its planning regions.  Sources that predate the change (CDC deaths, life expectancy, 2008-2020 elections, COVID counts, cost of living), and Zillow's home values and rents, have no data for Connecticut.  Likewise for Chugach and Copper River Census Areas, Alaska, which replaced Valdez-Cordova Census Area in 2019.
 
 Files marked "downloaded" are too large for the repository; `download_data.py` fetches them.
 
@@ -183,6 +202,15 @@ Files marked "downloaded" are too large for the repository; `download_data.py` f
 
 18. `neighbors` lists the FIPS codes of the counties that share a border with each county, including along rivers.  Counties that only face each other across open water (the ocean, the Great Lakes, and large bays, sounds and estuaries) aren't neighbors unless a bridge or tunnel connects them, such as the Verrazzano-Narrows Bridge, the Mackinac Bridge or the Chesapeake Bay Bridge-Tunnel.  Island counties without one are linked by hand: Kauai, Honolulu, Maui and Hawaii counties in a chain, Nantucket to Dukes County (Martha's Vineyard) to Barnstable County, San Juan to Skagit County, WA, and Aleutians East to Aleutians West.  Both lists are in `create_json.py` (`kBridges` and `kIslandNeighbors`).  Counties that only touch at a corner aren't neighbors.  Borders come from the shapefile in source 1 and the Census Bureau's [cartographic boundary file](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html), which is clipped to the shoreline (downloaded).  In counties.csv, lists like this one and `zip-codes` are written the way Python prints them, e.g. `['55027', '55055']`.
 
+19. `home-value` and `rent` come from [Zillow](https://www.zillow.com/research/data/) (downloaded).  Data Provided by Zillow Group.  These two fields are Zillow's data, not public domain, and are subject to Zillow's terms of use; check those before using them commercially.  `home-value` is the Zillow Home Value Index, the typical value of a home (houses and condos, 35th to 65th percentile, smoothed and seasonally adjusted).  `rent` is the Zillow Observed Rent Index, the typical monthly asking rent (smoothed).  Both are in dollars, not adjusted for inflation, for December of each year plus the latest month.  Home values start in 2000 and cover 3,099 counties, though only about a third of them that far back.  Rents start in 2015 and cover 1,303, mostly larger, counties; only 416 of them go back to 2015, and 256 have just the latest month.  A few counties are missing a year in the middle, and some small counties have jumps that probably aren't real.  Counties without data don't have the key.  Zillow updates its files every month and revises past values.
+
+20. `migration` comes from the IRS's [migration data](https://www.irs.gov/statistics/soi-tax-stats-migration-data) for 2023-2024 (downloaded), which compares the addresses on tax returns filed in 2023 and 2024.  `in` and `out` are the IRS's published totals of moves from and to everywhere else, including abroad, and `stayed` is those who didn't leave the county.  "households" is the number of tax returns, "people" is the filers and their dependents, and "income" is their total adjusted gross income in dollars, from the return filed in 2024 (so it is what they earned in 2023, for `out` as well as `in`).  `top-origins` and `top-destinations` are the FIPS codes of up to five counties that the most people came from and went to.  People who don't file taxes in both years aren't counted, so these are lower than the true number of moves.  
+    The IRS doesn't publish flows of fewer than 20 households, which matters most for small counties:
+
+    - It lumps a county's small flows into groups (same state, each region of the country, abroad), and a group that is still under 20 households is left out of `in` and `out` too.  So `in` and `out` are too low for many small counties, and null means that no group reached 20, not that nobody moved.  Be careful with `in` minus `out` for small counties.
+    - "migration.csv" has every published flow between two counties.  These cover about 72% of the people in the totals, and only about half in the typical county.  A pair that isn't in the file is unpublished, not zero.  Moves abroad aren't in the file.
+    - `top-origins` and `top-destinations` only include published flows, so they are empty for 371 and 324 counties.
+
 Note that this "counties.json" does NOT contain a superset of each data source.  For instance the racial/age demographic breakdown provided by "cc-est2025-alldata.csv" is extremely specific (giving race/sex break downs for every age bucket for every year!) but we don't include all of that in counties.json.
 
 Fortunately, it shouldn't be too hard for somebody with some Python experience to modify "create_json.py" to add whatever additional data they might need.
@@ -190,11 +218,11 @@ Fortunately, it shouldn't be too hard for somebody with some Python experience t
 ## How to (Re)Generate
 
 ```Bash
-# Downloads the inputs that aren't in the repo (about 430 MB).  Needed once.
+# Downloads the inputs that aren't in the repo (about 450 MB).  Needed once.
 # It also lists the BLS files you need to save by hand (see source 4).
 $ python download_data.py
 
-# Builds counties.json and counties.csv.  Takes about a minute.
+# Builds counties.json, counties.csv and migration.csv.  Takes about a minute.
 $ python create_json.py
 ```
 
@@ -232,6 +260,8 @@ Institute for Health Metrics and Evaluation.  (2014).  United States Life Expect
 
 McGovern, Anthony and Morris, Bill (2024). US County Level Presidential Results, 2008-2024. Retrieved from: https://github.com/tonmcg/US_County_Level_Election_Results_08-24
 
+Internal Revenue Service, Statistics of Income. (2026). U.S. Population Migration Data, 2023-2024. https://www.irs.gov/statistics/soi-tax-stats-migration-data
+
 NOAA National Centers for Environmental Information. (2021). U.S. Climate Normals, 1991-2020. https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals
 
 US Census Bureau. (2025). TIGER/Line Shapefiles, 2025, Counties. https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html
@@ -251,3 +281,5 @@ U.S. Department of Agriculture, Economic Research Service. (2024). Rural-Urban C
 USAFacts. (2023, July 31). US Coronavirus Cases and Deaths. USAFacts.Org. https://usafacts.org/visualizations/coronavirus-covid-19-spread-map/
 
 Washington Post. (2025). Fatal Force Database 2015-2024. GitHub. https://github.com/washingtonpost/data-police-shootings
+
+Zillow Group. (2026). Zillow Home Value Index (ZHVI) and Zillow Observed Rent Index (ZORI), by county. https://www.zillow.com/research/data/
