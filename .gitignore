@@ -14,6 +14,10 @@ data/zillow-*.csv
 data/irs-county-*.csv
 *.part
 
+# Built by build_database.py, and too big for the repo
+counties.db
+counties.db.gz
+
 # BLS county files, saved by hand (see download_data.py)
 data/bls/*.xlsx
 

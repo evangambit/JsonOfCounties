@@ -4,6 +4,8 @@ This is a repository of various data, broken down by US county.
 
 While most of this repository is dedicated to providing the data and code that I used to produce the final dataset, the dataset itself is simply "counties.json" (also available as "counties.csv").  "migration.csv" has the number of people who moved between pairs of counties, where the IRS publishes it (see source 20).
 
+The same data is also available as a SQLite database, which adds descriptions of every measure and more detail (see [Database and command line](#database-and-command-line)).
+
 An example entry:
 
 ```JavaScript
@@ -160,6 +162,39 @@ An example entry:
 ]
 ```
 
+## Database and command line
+
+"counties.db" has everything in counties.json, a description of each measure, and population by age, sex and race for every year since 2010.  `counties.py` looks things up in it, and only needs Python 3.8 or later:
+
+```Bash
+# What data is there?  Without a word, this lists everything.
+$ python counties.py search income
+
+# What does a measure mean, where is it from, and what should I watch out for?
+$ python counties.py info home-value
+
+# The latest data for one county.
+$ python counties.py show "Dane, WI" --topic housing
+
+# A table with one row per county, as CSV or JSON.
+$ python counties.py export rent poverty-rate --state WI
+$ python counties.py export population --all-dates -o population.csv
+
+# Anything else.
+$ python counties.py sql "SELECT county, state, value FROM county_data WHERE metric = 'home-value' AND date = '2025-12' ORDER BY value DESC LIMIT 10"
+```
+
+The database is too big for the repository (about 120 MB), so `counties.py` downloads it from the [latest release](https://github.com/evangambit/JsonOfCounties/releases/latest) the first time you use it.  You can also build it (see [below](#how-to-regenerate)), or open it with anything that reads SQLite.  Its tables are:
+
+- `county_data`: the easiest place to start.  One row per county, measure and date, with the value and its 95% confidence interval if it has one.  `year` is the last year that the value covers.
+- `metrics` and `sources`: what each measure means, its unit, dates, coverage and source.  These come from "metrics.json".
+- `counties`: name, state, location and area.
+- `neighbors`, `zip_codes` and `migration_flows` (the same as migration.csv).
+- `population_detail`: population by age, sex and race.
+- `metric_values`: the compact table behind `county_data`.
+
+A null value means that the source lists the county but gives no number, usually because the county is too small.  If a source doesn't cover a county at all, there's no row.
+
 ## Sources
 
 Counties are those of the Census Bureau's 2025 county list (3,144 counties and county equivalents).  In 2022 Connecticut replaced its eight counties with nine planning regions, which the Census Bureau and other federal agencies now treat as county equivalents, so Connecticut appears here as its planning regions.  Sources that predate the change (CDC deaths, life expectancy, 2008-2020 elections, COVID counts, cost of living), and Zillow's home values and rents, have no data for Connecticut.  Likewise for Chugach and Copper River Census Areas, Alaska, which replaced Valdez-Cordova Census Area in 2019.
@@ -224,7 +259,13 @@ $ python download_data.py
 
 # Builds counties.json, counties.csv and migration.csv.  Takes about a minute.
 $ python create_json.py
+
+# Builds counties.db from those files and metrics.json.  Takes about a minute.
+# With --gzip it also writes counties.db.gz, to attach to a release.
+$ python build_database.py
 ```
+
+If you add a field to `create_json.py`, describe it in "metrics.json" too; `build_database.py` stops if a field is missing there.
 
 `create_json.py` needs the Python packages `numpy`, `pandas`, `openpyxl`, `matplotlib`, `pyshp` and `shapely` (2.0 or later).
 
