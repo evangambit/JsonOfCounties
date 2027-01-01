@@ -76,6 +76,13 @@ def download_arcgis(url, path):
 		print('Already have', path)
 		return
 	print('Downloading', url)
+	r = requests.get(url + '/query', headers=kHeaders, timeout=600, params={
+		'where': '1=1', 'returnCountOnly': 'true', 'f': 'json',
+	})
+	r.raise_for_status()
+	count = r.json()
+	if 'error' in count:
+		raise RuntimeError(count['error'])
 	rows = []
 	while True:
 		r = requests.get(url + '/query', headers=kHeaders, timeout=600, params={
@@ -89,6 +96,8 @@ def download_arcgis(url, path):
 		rows += [f['attributes'] for f in page['features']]
 		if not page.get('exceededTransferLimit'):
 			break
+	if len(rows) != count['count']:
+		raise RuntimeError(f"Got {len(rows)} of {count['count']} rows from {url}")
 	with open(path + '.part', 'w', newline='', encoding='utf-8') as f:
 		writer = csv.DictWriter(f, rows[0].keys())
 		writer.writeheader()
