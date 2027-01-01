@@ -182,9 +182,13 @@ $ python counties.py export population --all-dates -o population.csv
 
 # Anything else.
 $ python counties.py sql "SELECT county, state, value FROM county_data WHERE metric = 'home-value' AND date = '2025-12' ORDER BY value DESC LIMIT 10"
+
+# When was my copy of the database built?  Is there a newer one?
+$ python counties.py info
+$ python counties.py update
 ```
 
-The database is too big for the repository (about 120 MB), so `counties.py` downloads it from the [latest release](https://github.com/evangambit/JsonOfCounties/releases/latest) the first time you use it.  You can also build it (see [below](#how-to-regenerate)), or open it with anything that reads SQLite.  Its tables are:
+The database is too big for the repository (about 120 MB), so `counties.py` downloads it from the [latest release](https://github.com/evangambit/JsonOfCounties/releases/latest) the first time you use it.  After that it keeps using the same copy until you run `update`.  You can also build it (see [below](#how-to-regenerate)), or open it with anything that reads SQLite.  Its tables are:
 
 - `county_data`: the easiest place to start.  One row per county, measure and date, with the value and its 95% confidence interval if it has one.  `year` is the last year that the value covers.
 - `metrics` and `sources`: what each measure means, its unit, dates, coverage and source.  These come from "metrics.json".
@@ -192,6 +196,7 @@ The database is too big for the repository (about 120 MB), so `counties.py` down
 - `neighbors`, `zip_codes` and `migration_flows` (the same as migration.csv).
 - `population_detail`: population by age, sex and race.
 - `metric_values`: the compact table behind `county_data`.
+- `about`: when the database was built.  `PRAGMA user_version` is the version of its format, which goes up when a change to the tables would break `counties.py`.
 
 A null value means that the source lists the county but gives no number, usually because the county is too small.  If a source doesn't cover a county at all, there's no row.
 

@@ -8,16 +8,28 @@ Run create_json.py first.  metrics.json describes every measure and says where
 to find it in counties.json.  --gzip also writes counties.db.gz, the file that
 counties.py downloads from the repo's GitHub releases.
 
-Afterwards it checks that counties.json can be rebuilt from the database.
+Afterwards it checks that counties.json can be rebuilt from the database, and
+that population by age, sex and race adds up to the population.  That shows that
+no data was lost, not that the units, dates and descriptions in metrics.json are
+right; check those by hand.
 """
 
-import csv, gzip, json, os, re, shutil, sqlite3, sys
+import csv, datetime, gzip, json, os, re, shutil, sqlite3, sys
+
+from counties import kVersion
 
 pjoin = os.path.join
 
 kDatabase = 'counties.db'
 
-kSchema = """
+kSchema = f"""
+PRAGMA user_version = {kVersion};
+
+-- This has one row.
+CREATE TABLE about (
+	built TEXT NOT NULL  -- When this database was built, e.g. '2026-12-31 18:05 UTC'
+);
+
 CREATE TABLE counties (
 	fips TEXT PRIMARY KEY,  -- Five digits, e.g. '01001'
 	name TEXT NOT NULL,  -- e.g. 'Autauga County'
@@ -298,6 +310,18 @@ def check(db, counties):
 			raise AssertionError(f'{county["fips"]} differs from counties.json: {different[:10]}')
 	print('Checked: counties.json can be rebuilt from the database')
 
+	different = db.execute("""
+		WITH a AS (
+			SELECT fips, CAST(date AS INTEGER) AS year, value AS people FROM metric_values
+			WHERE metric = (SELECT key FROM metrics WHERE id = 'population') AND value IS NOT NULL
+		), b AS (
+			SELECT fips, year, sum(total) AS people FROM population_detail GROUP BY fips, year
+		)
+		SELECT * FROM (SELECT * FROM a EXCEPT SELECT * FROM b)
+		UNION SELECT * FROM (SELECT * FROM b EXCEPT SELECT * FROM a)""").fetchall()
+	assert not different, f"population_detail doesn't add up to population: {different[:10]}"
+	print('Checked: population_detail adds up to population')
+
 def main():
 	with open('counties.json', 'r', encoding='utf-8') as f:
 		counties = json.load(f)
@@ -310,6 +334,8 @@ def main():
 		os.remove(temp)
 	db = sqlite3.connect(temp)
 	db.executescript(kSchema + kDetailSchema)
+	db.execute('INSERT INTO about VALUES (?)', (
+		datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),))
 	db.executemany('INSERT INTO counties VALUES (?, ?, ?, ?, ?, ?, ?)', [
 		(c['fips'], names[c['fips']], c['state'], *(c[k] for k in kCountyColumns.values()))
 		for c in sorted(counties, key=lambda c: c['fips'])

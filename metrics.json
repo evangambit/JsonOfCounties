@@ -493,7 +493,7 @@
     "name": "Unemployed",
     "topic": "economy",
     "unit": "people",
-    "description": "Residents who are looking for a job, annual average.",
+    "description": "Residents who are looking for a job, annual average. Divide it by labor-force for the unemployment rate.",
     "notes": "Connecticut only has data for years taken from the BLS's own files, and some years are missing (see the README, source 4). The 2025 average excludes October 2025.",
     "source": "bls-laus",
     "json": "bls/{date}/unemployed"
