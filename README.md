@@ -164,7 +164,7 @@ An example entry:
 
 ## Database and command line
 
-"counties.db" has everything in counties.json, a description of each measure, and population by age, sex and race for every year since 2010.  `counties.py` looks things up in it, and only needs Python 3.8 or later:
+"counties.db" has everything in counties.json, a description of each measure, population by age, sex and race for every year since 2010, and home building and natural disaster risk (sources 21 to 23).  `counties.py` looks things up in it, and only needs Python 3.8 or later:
 
 ```Bash
 # What data is there?  Without a word, this lists everything.
@@ -188,7 +188,7 @@ $ python counties.py info
 $ python counties.py update
 ```
 
-The database is too big for the repository (about 120 MB), so `counties.py` downloads it from the [latest release](https://github.com/evangambit/JsonOfCounties/releases/latest) the first time you use it.  After that it keeps using the same copy until you run `update`.  You can also build it (see [below](#how-to-regenerate)), or open it with anything that reads SQLite.  Its tables are:
+The database is too big for the repository (about 150 MB), so `counties.py` downloads it from the [latest release](https://github.com/evangambit/JsonOfCounties/releases/latest) the first time you use it.  After that it keeps using the same copy until you run `update`.  You can also build it (see [below](#how-to-regenerate)), or open it with anything that reads SQLite.  Its tables are:
 
 - `county_data`: the easiest place to start.  One row per county, measure and date, with the value and its 95% confidence interval if it has one.  `year` is the last year that the value covers.
 - `metrics` and `sources`: what each measure means, its unit, dates, coverage and source.  These come from "metrics.json".
@@ -251,6 +251,14 @@ Files marked "downloaded" are too large for the repository; `download_data.py` f
     - "migration.csv" has every published flow between two counties.  These cover about 72% of the people in the totals, and only about half in the typical county.  A pair that isn't in the file is unpublished, not zero.  Moves abroad aren't in the file.
     - `top-origins` and `top-destinations` only include published flows, so they are empty for 371 and 324 counties.
 
+These are only in the database, not in counties.json:
+
+21. Building permits for new homes, 2000 to 2025, come from the Census Bureau's [Building Permits Survey](https://www.census.gov/construction/bps/) (downloaded).  They include the Census Bureau's estimates for permit offices that didn't report.  Counties without a permit office aren't listed, which doesn't mean that nothing was built.  Under 2% of permits in 2000, and under 1% each year since, are for places that aren't in any county's total, or for Alaska and Connecticut counties that have since been split up, and are left out.  Connecticut has data from 2023 on.
+
+22. Housing units come from the Census Bureau's estimates for [2010-2019](https://www2.census.gov/programs-surveys/popest/datasets/2010-2020/housing/) and [2020-2025](https://www2.census.gov/programs-surveys/popest/tables/2020-2025/housing/totals/) (downloaded).  The two sets are based on different censuses, so don't compare years across them.
+
+23. Natural disaster risk comes from version 1.20 (December 2025) of FEMA's [National Risk Index](https://www.fema.gov/flood-maps/products-tools/national-risk-index) (downloaded).  For each of 18 hazards it has a risk score, the average loss expected in a year, and how often the hazard happens; there are also totals, and scores for social vulnerability and community resilience.  FEMA's [documentation](https://www.fema.gov/sites/default/files/documents/fema_national-risk-index_technical-documentation.pdf) explains how they're calculated, and says that they're for broad comparisons, not exact measures of risk.
+
 Note that this "counties.json" does NOT contain a superset of each data source.  For instance the racial/age demographic breakdown provided by "cc-est2025-alldata.csv" is extremely specific (giving race/sex break downs for every age bucket for every year!) but we don't include all of that in counties.json.
 
 Fortunately, it shouldn't be too hard for somebody with some Python experience to modify "create_json.py" to add whatever additional data they might need.
@@ -258,7 +266,7 @@ Fortunately, it shouldn't be too hard for somebody with some Python experience t
 ## How to (Re)Generate
 
 ```Bash
-# Downloads the inputs that aren't in the repo (about 450 MB).  Needed once.
+# Downloads the inputs that aren't in the repo (about 480 MB).  Needed once.
 # It also lists the BLS files you need to save by hand (see source 4).
 $ python download_data.py
 
@@ -270,9 +278,9 @@ $ python create_json.py
 $ python build_database.py
 ```
 
-If you add a field to `create_json.py`, describe it in "metrics.json" too; `build_database.py` stops if a field is missing there.
+If you add a field to `create_json.py`, describe it in "metrics.json" too; `build_database.py` stops if a field is missing there.  To add one to the database only, read it in `database_sources.py` and describe it in "metrics.json" without a `json` path.
 
-`create_json.py` needs the Python packages `numpy`, `pandas`, `openpyxl`, `matplotlib`, `pyshp` and `shapely` (2.0 or later).
+`build_database.py` needs the Python package `openpyxl`.  `create_json.py` needs the Python packages `numpy`, `pandas`, `openpyxl`, `matplotlib`, `pyshp` and `shapely` (2.0 or later).
 
 These are only needed to refresh their sources; their output is in the repo:
 
@@ -301,6 +309,8 @@ Colley, N. (2020). US Zipcode to County State to FIPS Look Up. Data.World. https
 County Health Rankings & Roadmaps. (2025).  University of Wisconsin Population Health Institute  https://www.countyhealthrankings.org/about-us
 
 Glasmeier, Amy K. Living Wage Calculator. 2020. Massachusetts Institute of Technology. livingwage.mit.edu. Please describe any changes or transformations that were made to the data.
+
+Federal Emergency Management Agency. (2025). FEMA National Risk Index Data v 1.20.0 [Dataset]. Department of Homeland Security. https://www.fema.gov/flood-maps/products-tools/national-risk-index
 
 Institute for Health Metrics and Evaluation.  (2014).  United States Life Expectancy and Age-specific Mortality Risk by County. http://ghdx.healthdata.org/us-data
 

@@ -1,11 +1,12 @@
 """
 Builds counties.db, a SQLite database with everything in counties.json and
-migration.csv, plus population by age, sex and race for every year.
+migration.csv, plus population by age, sex and race for every year, and the
+measures in database_sources.py.
 
   python build_database.py [--gzip]
 
 Run create_json.py first.  metrics.json describes every measure and says where
-to find it in counties.json.  --gzip also writes counties.db.gz, the file that
+to find it in counties.json, if it's there.  --gzip also writes counties.db.gz, the file that
 counties.py downloads from the repo's GitHub releases.
 
 Afterwards it checks that counties.json can be rebuilt from the database, and
@@ -16,7 +17,8 @@ right; check those by hand.
 
 import csv, datetime, gzip, json, os, re, shutil, sqlite3, sys
 
-from counties import kVersion
+from counties import kStates, kVersion
+from database_sources import kLoaders
 
 pjoin = os.path.join
 
@@ -57,7 +59,7 @@ CREATE TABLE metrics (
 	description TEXT NOT NULL,
 	notes TEXT,
 	source TEXT NOT NULL REFERENCES sources (id),
-	json_path TEXT NOT NULL,  -- Where it is in counties.json
+	json_path TEXT,  -- Where it is in counties.json, or null if it's only here
 	first_date TEXT NOT NULL,
 	last_date TEXT NOT NULL,
 	counties INTEGER NOT NULL  -- How many have a value for any date
@@ -180,12 +182,12 @@ def load_catalog():
 	with open('metrics.json', 'r', encoding='utf-8') as f:
 		return json.load(f)
 
-def insert_metrics(db, catalog, counties):
+def insert_metrics(db, catalog, counties, extra):
 	"""Fills in metrics and metric_values."""
-	fixed = { m['json']: (key, m['date']) for key, m in enumerate(catalog['metrics']) if 'date' in m }
+	fixed = { m['json']: (key, m['date']) for key, m in enumerate(catalog['metrics']) if 'json' in m and 'date' in m }
 	dated = [
 		(re.compile(re.escape(m['json']).replace(re.escape('{date}'), r'(\d{4}(?:-\d\d)*)') + '$'), key)
-		for key, m in enumerate(catalog['metrics']) if 'date' not in m
+		for key, m in enumerate(catalog['metrics']) if 'json' in m and 'date' not in m
 	]
 	used = {}  # path -> (key, date)
 	unknown = set()
@@ -218,6 +220,12 @@ def insert_metrics(db, catalog, counties):
 				ranges.setdefault(at, {})[bound] = value
 	assert not unknown, f'not in metrics.json: {sorted(unknown)}'
 
+	only_here = { m['id']: key for key, m in enumerate(catalog['metrics']) if 'json' not in m }
+	assert set(extra) == set(only_here), f'only in one of metrics.json and database_sources.py: {set(extra) ^ set(only_here)}'
+	for id, values in extra.items():
+		for (date, fips), value in values.items():
+			rows[(only_here[id], date, fips)] = value
+
 	covered = {}
 	dates = {}
 	for (key, date, fips), value in rows.items():
@@ -230,7 +238,7 @@ def insert_metrics(db, catalog, counties):
 	db.executemany('INSERT INTO metrics VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
 		(
 			key, m['id'], m['name'], m['topic'], m['unit'], m['description'], m.get('notes'),
-			m['source'], m['json'], min(dates[key]), max(dates[key]), len(covered[key]),
+			m['source'], m.get('json'), min(dates[key]), max(dates[key]), len(covered[key]),
 		) for key, m in enumerate(catalog['metrics'])
 	])
 	db.executemany('INSERT INTO metric_values VALUES (?, ?, ?, ?, ?, ?)', (
@@ -281,7 +289,8 @@ def rebuild_json(db):
 		'SELECT DISTINCT metric FROM metric_values WHERE low IS NOT NULL') }
 	for key, path, date, fips, value, low, high in db.execute("""
 			SELECT m.key, m.json_path, v.date, v.fips, v.value, v.low, v.high
-			FROM metric_values v JOIN metrics m ON m.key = v.metric"""):
+			FROM metric_values v JOIN metrics m ON m.key = v.metric
+			WHERE m.json_path IS NOT NULL"""):
 		path = path.replace('{date}', date)
 		counties[fips][path] = value
 		if key in with_ranges:
@@ -329,6 +338,12 @@ def main():
 	fips_codes = { c['fips'] for c in counties }
 	names, detail = read_population_detail(fips_codes)
 
+	state_names = { v: k.title().replace(' Of ', ' of ') for k, v in kStates.items() }
+	info = { c['fips']: { 'name': names[c['fips']], 'state_name': state_names[c['state']] } for c in counties }
+	extra = {}
+	for load in kLoaders:
+		extra.update(load(info))
+
 	temp = kDatabase + '.part'
 	if os.path.exists(temp):
 		os.remove(temp)
@@ -343,7 +358,7 @@ def main():
 	db.executemany('INSERT INTO sources VALUES (?, ?, ?, ?)', [
 		(id, s['name'], s['url'], s.get('terms')) for id, s in catalog['sources'].items()
 	])
-	insert_metrics(db, catalog, counties)
+	insert_metrics(db, catalog, counties, extra)
 	db.executemany('INSERT INTO neighbors VALUES (?, ?)', sorted((c['fips'], n) for c in counties for n in c['neighbors']))
 	db.executemany('INSERT INTO zip_codes VALUES (?, ?)', sorted({ (c['fips'], z) for c in counties for z in c['zip-codes'] }))
 	with open('migration.csv', 'r') as f:
