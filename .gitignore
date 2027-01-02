@@ -14,6 +14,7 @@ data/zillow-*.csv
 data/irs-county-*.csv
 data/census-housing/
 data/fema-*.csv
+data/census-acs/
 *.part
 
 # Built by build_database.py, and too big for the repo

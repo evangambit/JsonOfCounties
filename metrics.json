@@ -20,7 +20,8 @@
   "irs-migration": {"name": "IRS Statistics of Income, U.S. Population Migration Data, 2023-2024", "url": "https://www.irs.gov/statistics/soi-tax-stats-migration-data"},
   "census-permits": {"name": "Census Bureau, Building Permits Survey, 2000-2025", "url": "https://www.census.gov/construction/bps/"},
   "census-housing-units": {"name": "Census Bureau, Housing Unit Estimates, 2010-2020 and 2020-2025", "url": "https://www.census.gov/programs-surveys/popest.html"},
-  "fema-nri": {"name": "FEMA, National Risk Index, version 1.20 (December 2025)", "url": "https://www.fema.gov/flood-maps/products-tools/national-risk-index"}
+  "fema-nri": {"name": "FEMA, National Risk Index, version 1.20 (December 2025)", "url": "https://www.fema.gov/flood-maps/products-tools/national-risk-index"},
+  "census-acs": {"name": "Census Bureau, American Community Survey, 2020-2024", "url": "https://www.census.gov/programs-surveys/acs/"}
 },
 "metrics": [
   {
@@ -2247,6 +2248,393 @@
     "description": "Days per year with a winter storm of snow, sleet or freezing rain.",
     "notes": "No value where FEMA says winter weather doesn't apply. Partly based on events in the surrounding area, so it can differ from a count within the county. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
     "source": "fema-nri"
+  },
+  {
+    "id": "median-age",
+    "name": "Median age",
+    "topic": "population",
+    "unit": "years",
+    "description": "The age that half of people are older than and half are younger than.",
+    "notes": "A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "foreign-born",
+    "name": "Born in another country",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who weren't U.S. citizens at birth.",
+    "notes": "Includes people who have become citizens. Leaves out people born abroad to American parents, and people born in Puerto Rico or other U.S. islands. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "noncitizens",
+    "name": "Not U.S. citizens",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who aren't U.S. citizens.",
+    "notes": "Includes people living here legally, such as green card holders and students. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "born-in-state",
+    "name": "Born in the state they live in",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who were born in the state they live in now.",
+    "notes": "A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "speak-other-language",
+    "name": "Speak another language at home",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people aged 5 or older who speak a language other than English at home.",
+    "notes": "Many of them also speak English very well; see limited-english. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "speak-spanish",
+    "name": "Speak Spanish at home",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people aged 5 or older who speak Spanish at home.",
+    "notes": "A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "limited-english",
+    "name": "Limited English",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people aged 5 or older who speak another language at home and speak English less than \"very well\".",
+    "notes": "A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "veterans",
+    "name": "Veterans",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of adults who are veterans.",
+    "notes": "Leaves out people who are on active duty now. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "disability",
+    "name": "People with a disability",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who have serious difficulty with hearing, seeing, thinking, walking, dressing or bathing, or doing errands alone.",
+    "notes": "Leaves out active-duty military and people in institutions, such as nursing homes and prisons. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "household-size",
+    "name": "Average household size",
+    "topic": "population",
+    "unit": "people per household",
+    "description": "Average number of people in a household.",
+    "notes": "Leaves out people in group housing, such as dorms, prisons and nursing homes. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "living-alone",
+    "name": "Living alone",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of households that are one person living alone.",
+    "notes": "A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "households-with-children",
+    "name": "Households with children",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of households with at least one person under 18.",
+    "notes": "A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "never-married",
+    "name": "Never married",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people aged 15 or older who have never been married.",
+    "notes": "A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "married",
+    "name": "Married",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people aged 15 or older who are married now.",
+    "notes": "Includes people who are separated. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "divorced",
+    "name": "Divorced",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people aged 15 or older who are divorced now.",
+    "notes": "Leaves out people who have remarried, so it isn't the share who have ever divorced. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "moved-last-year",
+    "name": "Moved in the last year",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people aged 1 or older who lived in a different home a year earlier.",
+    "notes": "Includes moves within the county. See also moved-in-people, which counts people who came from elsewhere, from tax returns. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-american",
+    "name": "American ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have American ancestry.",
+    "notes": "These are people who wrote \"American\" as their ancestry. People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-arab",
+    "name": "Arab ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Arab ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-dutch",
+    "name": "Dutch ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Dutch ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-english",
+    "name": "English ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have English ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-finnish",
+    "name": "Finnish ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Finnish ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-french",
+    "name": "French ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have French ancestry.",
+    "notes": "Leaves out Basque and French Canadian. People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-german",
+    "name": "German ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have German ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-irish",
+    "name": "Irish ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Irish ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-italian",
+    "name": "Italian ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Italian ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-norwegian",
+    "name": "Norwegian ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Norwegian ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-polish",
+    "name": "Polish ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Polish ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-portuguese",
+    "name": "Portuguese ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Portuguese ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-scottish",
+    "name": "Scottish ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Scottish ancestry.",
+    "notes": "Leaves out Scotch-Irish. People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-sub-saharan-african",
+    "name": "Sub-Saharan African ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Sub-Saharan African ancestry.",
+    "notes": "Includes people who answered just \"African\". Many Black Americans give another answer or none, so this is far lower than the Black population. People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-swedish",
+    "name": "Swedish ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have Swedish ancestry.",
+    "notes": "People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "ancestry-west-indian",
+    "name": "West Indian ancestry",
+    "topic": "population",
+    "unit": "percent",
+    "description": "Percent of people who say they have West Indian ancestry.",
+    "notes": "Leaves out Hispanic groups, such as Cuban and Dominican. People can name two ancestries and some name none, so these don't add up to 100%. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "commute-minutes",
+    "name": "Average commute",
+    "topic": "commuting",
+    "unit": "minutes",
+    "description": "Average time it takes to get to work, one way.",
+    "notes": "Leaves out people who work from home. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "commute-over-60-minutes",
+    "name": "Commute of an hour or more",
+    "topic": "commuting",
+    "unit": "percent",
+    "description": "Of workers who travel to work, the percent whose trip takes 60 minutes or more, one way.",
+    "notes": "A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "commute-drive-alone",
+    "name": "Drive alone to work (newer)",
+    "topic": "commuting",
+    "unit": "percent",
+    "description": "Of workers aged 16 or older, the percent who drive to work alone.",
+    "notes": "The same measure as drive-alone-to-work, but one year newer and comparable with the other commute measures here. Counts how people usually got to work the week before they were asked. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "commute-carpool",
+    "name": "Carpool to work",
+    "topic": "commuting",
+    "unit": "percent",
+    "description": "Of workers aged 16 or older, the percent who share a ride to work in a car, truck or van.",
+    "notes": "Counts how people usually got to work the week before they were asked. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "commute-transit",
+    "name": "Take transit to work",
+    "topic": "commuting",
+    "unit": "percent",
+    "description": "Of workers aged 16 or older, the percent who take public transportation to work.",
+    "notes": "Leaves out taxis and ride-hailing. Counts how people usually got to work the week before they were asked. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "commute-walk",
+    "name": "Walk to work",
+    "topic": "commuting",
+    "unit": "percent",
+    "description": "Of workers aged 16 or older, the percent who walk to work.",
+    "notes": "Counts how people usually got to work the week before they were asked. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "commute-bike",
+    "name": "Bike to work",
+    "topic": "commuting",
+    "unit": "percent",
+    "description": "Of workers aged 16 or older, the percent who bike to work.",
+    "notes": "Counts how people usually got to work the week before they were asked. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "work-from-home",
+    "name": "Work from home",
+    "topic": "commuting",
+    "unit": "percent",
+    "description": "Of workers aged 16 or older, the percent who work from home.",
+    "notes": "These years include the height of the pandemic, when more people worked from home. Counts how people usually got to work the week before they were asked. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "work-outside-county",
+    "name": "Work outside their county",
+    "topic": "commuting",
+    "unit": "percent",
+    "description": "Of workers aged 16 or older, the percent who work in a different county from the one they live in.",
+    "notes": "Includes people who work in another state. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "work-outside-state",
+    "name": "Work outside their state",
+    "topic": "commuting",
+    "unit": "percent",
+    "description": "Of workers aged 16 or older, the percent who work in a different state from the one they live in.",
+    "notes": "Includes people who work in another country. A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
+  },
+  {
+    "id": "no-vehicle-households",
+    "name": "Households without a vehicle",
+    "topic": "commuting",
+    "unit": "percent",
+    "description": "Percent of households that have no car, truck or van at home.",
+    "notes": "A survey average over 2020 to 2024. The range is approximate, and can be wide in small counties.",
+    "source": "census-acs"
   }
 ]
 }

@@ -259,6 +259,8 @@ These are only in the database, not in counties.json:
 
 23. Natural disaster risk comes from version 1.20 (December 2025) of FEMA's [National Risk Index](https://www.fema.gov/flood-maps/products-tools/national-risk-index) (downloaded).  For each of 18 hazards it has a risk score, the average loss expected in a year, and how often the hazard happens; there are also totals, and scores for social vulnerability and community resilience.  FEMA's [documentation](https://www.fema.gov/sites/default/files/documents/fema_national-risk-index_technical-documentation.pdf) explains how they're calculated, and says that they're for broad comparisons, not exact measures of risk.
 
+24. Birthplace, language, ancestry, marriage, households, disability, veterans and commuting come from the Census Bureau's [American Community Survey](https://www.census.gov/programs-surveys/acs/) for 2020-2024 (downloaded).  These are averages over the five years, from a survey, so they come with 95% confidence intervals.  We work those out from the survey's published margins of error with the Census Bureau's approximate formulas, so they differ a little from the margins in its own profiles, and can be far off in counties with under a few hundred people.
+
 Note that this "counties.json" does NOT contain a superset of each data source.  For instance the racial/age demographic breakdown provided by "cc-est2025-alldata.csv" is extremely specific (giving race/sex break downs for every age bucket for every year!) but we don't include all of that in counties.json.
 
 Fortunately, it shouldn't be too hard for somebody with some Python experience to modify "create_json.py" to add whatever additional data they might need.
@@ -266,7 +268,7 @@ Fortunately, it shouldn't be too hard for somebody with some Python experience t
 ## How to (Re)Generate
 
 ```Bash
-# Downloads the inputs that aren't in the repo (about 480 MB).  Needed once.
+# Downloads the inputs that aren't in the repo (about 490 MB).  Needed once.
 # It also lists the BLS files you need to save by hand (see source 4).
 $ python download_data.py
 
