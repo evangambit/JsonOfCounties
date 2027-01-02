@@ -63,24 +63,25 @@ for code, hazard in kHazards.items():
 
 
 # The American Community Survey.  Each measure is the sum of some columns of a
-# table divided by another column: metric -> (table, columns, total).  "not"
-# means everyone who isn't in those columns.
+# table divided by another column: metric -> (table, columns, total).  Add up
+# the group itself, not everyone else: the margins of error come out wrong for
+# a group that's nearly the whole total.
 kSurveyYears = '2020-2024'
 kSurveyShares = {
 	'foreign-born': ('B05002', [13], 1),
 	'noncitizens': ('B05001', [6], 1),
 	'born-in-state': ('B05002', [3], 1),
-	'speak-other-language': ('C16001', ['not', 2], 1),
+	'speak-other-language': ('C16001', list(range(3, 39, 3)), 1),
 	'speak-spanish': ('C16001', [3], 1),
 	'limited-english': ('C16001', list(range(5, 39, 3)), 1),
 	'veterans': ('B21001', [2], 1),
-	'disability': ('C18108', ['not', 5, 9, 13], 1),
+	'disability': ('C18108', [3, 4, 7, 8, 11, 12], 1),
 	'living-alone': ('B11001', [8], 1),
 	'households-with-children': ('B11005', [2], 1),
 	'never-married': ('B12001', [3, 12], 1),
 	'married': ('B12001', [4, 13], 1),
 	'divorced': ('B12001', [10, 19], 1),
-	'moved-last-year': ('B07003', ['not', 4], 1),
+	'moved-last-year': ('B07003', [7, 10, 13, 16], 1),
 	'commute-over-60-minutes': ('B08303', [12, 13], 1),
 	'commute-drive-alone': ('B08301', [3], 1),
 	'commute-carpool': ('B08301', [4], 1),
@@ -215,6 +216,14 @@ def get_survey(counties):
 		# Loving County, TX, with under 100 people, has no commute times.
 		assert missing == ({'48301'} if table == 'B08013' else set()), (table, missing)
 
+	def ratio_margin(part_margin, ratio, whole_margin, whole):
+		# The bureau's formula for a share, and its fallback for when that would
+		# be the square root of a negative number.
+		square = part_margin ** 2 - (ratio * whole_margin) ** 2
+		if square < 0:
+			square = part_margin ** 2 + (ratio * whole_margin) ** 2
+		return math.sqrt(square) / whole
+
 	# The published margins are for 90% intervals, and the database has 95% ones.
 	def with_range(value, margin, most=math.inf):
 		if value is None or margin is None:
@@ -227,20 +236,13 @@ def get_survey(counties):
 		at = (kSurveyYears, fips)
 		for metric, (table, columns, total) in kSurveyShares.items():
 			cells = tables[table][fips]
-			part, part_margin = add_columns([cells[c] for c in columns if c != 'not'])
+			part, part_margin = add_columns([cells[c] for c in columns])
 			whole, whole_margin = cells[total]
 			if part is None or whole_margin is None or not whole:
 				r[metric][at] = None
 				continue
 			share = part / whole
-			# The bureau's formula for a share, and its fallback for when that
-			# would be the square root of a negative number.
-			square = part_margin ** 2 - (share * whole_margin) ** 2
-			if square < 0:
-				square = part_margin ** 2 + (share * whole_margin) ** 2
-			margin = math.sqrt(square) / whole
-			if columns[0] == 'not':
-				share = 1 - share
+			margin = ratio_margin(part_margin, share, whole_margin, whole)
 			r[metric][at] = with_range(100 * share, 100 * margin, 100)
 		for metric, (table, column) in kSurveyValues.items():
 			r[metric][at] = with_range(*tables[table][fips][column])
@@ -253,7 +255,10 @@ def get_survey(counties):
 			r['commute-minutes'][at] = None
 		else:
 			mean = minutes / workers
-			r['commute-minutes'][at] = with_range(mean, math.hypot(minutes_margin, mean * workers_margin) / workers)
+			# The bureau has another formula for averages, but it assumes that the
+			# minutes and the workers vary separately, and gives ranges about 40%
+			# wider than the published ones.  This one comes close to them.
+			r['commute-minutes'][at] = with_range(mean, ratio_margin(minutes_margin, mean, workers_margin, workers))
 	return r
 
 kLoaders = [get_permits, get_housing_units, get_disaster_risk, get_survey]
