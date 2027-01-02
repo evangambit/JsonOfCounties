@@ -343,7 +343,12 @@ def main():
 	names, detail = read_population_detail(fips_codes)
 
 	state_names = { v: k.title().replace(' Of ', ' of ') for k, v in kStates.items() }
-	info = { c['fips']: { 'name': names[c['fips']], 'state_name': state_names[c['state']] } for c in counties }
+	info = {
+		c['fips']: {
+			'name': names[c['fips']], 'state_name': state_names[c['state']],
+			**{ column: c[field] for column, field in kCountyColumns.items() },
+		} for c in counties
+	}
 	extra = {}
 	for load in kLoaders:
 		extra.update(load(info))

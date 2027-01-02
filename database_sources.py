@@ -261,4 +261,49 @@ def get_survey(counties):
 			r['commute-minutes'][at] = with_range(mean, ratio_margin(minutes_margin, mean, workers_margin, workers))
 	return r
 
-kLoaders = [get_permits, get_housing_units, get_disaster_risk, get_survey]
+def get_ruggedness(counties):
+	# Each census tract has the number of grid squares in it, and the mean and
+	# standard deviation of their scores.  That's enough to get both for the
+	# whole county, as if from the squares themselves.
+	#
+	# The ocean isn't in the file, but many lakes and bays are, and score about 0.
+	# Where there are at least 20% more squares than fit in the county's land, we
+	# assume that the extra ones are flat water, and leave them out of the average.
+	# Real flat land still counts.  With less water than that, it's mostly rivers
+	# and narrow lakes, which aren't flat at this scale, and the plain average is
+	# closer to the truth.  We tested this with elevation data and water shapes.
+	totals = {}  # (kind, fips) -> [squares, sum of scores, sum of squared scores]
+	with open(pjoin('data', 'ers-ruggedness.csv'), 'r', encoding='latin-1') as f:
+		for row in csv.DictReader(f):
+			for kind in ['Area', 'Road']:
+				squares = int(row[f'{kind}TRI_Count'])
+				mean, deviation = float(row[f'{kind}TRI_Mean']), float(row[f'{kind}TRI_StdDev'])
+				# CountyFIPS23 has Connecticut's planning regions; CountyFIPS20 doesn't.
+				total = totals.setdefault((kind, row['CountyFIPS23']), [0, 0, 0])
+				total[0] += squares
+				total[1] += squares * mean
+				total[2] += squares * (mean ** 2 + deviation ** 2)
+	found = { fips for _, fips in totals }
+	assert found == set(counties), found ^ set(counties)
+
+	r = { 'terrain-ruggedness': {}, 'terrain-ruggedness-variation': {}, 'road-ruggedness': {} }
+	for (kind, fips), (squares, total, total_squared) in totals.items():
+		at = ('2020', fips)
+		if kind == 'Road':
+			r['road-ruggedness'][at] = round(total / squares, 2)
+		else:
+			county = counties[fips]
+			# Squares are 7.5 seconds of latitude by 7.5 seconds of longitude.
+			height = 40008 / 360 * 7.5 / 3600  # km
+			width = 40075 / 360 * 7.5 / 3600 * math.cos(math.radians(county['latitude']))
+			land_squares = county['land_area_km2'] / (height * width)
+			# The second part is false where the extra squares can't all be flat,
+			# because the scores don't vary enough: St. Bernard Parish, LA.
+			if squares >= 1.2 * land_squares and total_squared / land_squares > (total / land_squares) ** 2:
+				squares = land_squares
+			mean = total / squares
+			r['terrain-ruggedness'][at] = round(mean, 2)
+			r['terrain-ruggedness-variation'][at] = round(math.sqrt(total_squared / squares - mean ** 2), 2)
+	return r
+
+kLoaders = [get_permits, get_housing_units, get_disaster_risk, get_survey, get_ruggedness]

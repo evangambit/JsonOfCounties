@@ -164,7 +164,7 @@ An example entry:
 
 ## Database and command line
 
-"counties.db" has everything in counties.json, a description of each measure, population by age, sex and race for every year since 2010, and home building, natural disaster risk, and more about people, ancestry and commuting (sources 21 to 24).  `counties.py` looks things up in it, and only needs Python 3.8 or later:
+"counties.db" has everything in counties.json, a description of each measure, population by age, sex and race for every year since 2010, and home building, natural disaster risk, terrain, and more about people, ancestry and commuting (sources 21 to 25).  `counties.py` looks things up in it, and only needs Python 3.8 or later:
 
 ```Bash
 # What data is there?  Without a word, this lists everything.
@@ -261,6 +261,8 @@ These are only in the database, not in counties.json:
 
 24. Birthplace, language, ancestry, marriage, households, disability, veterans and commuting come from the Census Bureau's [American Community Survey](https://www.census.gov/programs-surveys/acs/) for 2020-2024 (downloaded).  These are averages over the five years, from a survey, so they come with 95% confidence intervals.  We work those out from the survey's published margins of error with approximate formulas, mostly the Census Bureau's own.  In the four states we checked, 98% of the ranges were within 25% of the width of the published ones, but a few are off by more than double.  Where a county's value is 0, the top of the range is usually less than half of what it should be.
 
+25. Terrain ruggedness comes from the USDA's 2020 [Area and Road Ruggedness Scales](https://www.ers.usda.gov/data-products/area-and-road-ruggedness-scales) (downloaded).  The USDA divides the country into a grid of squares about 200 meters across, scores each by how much its elevation differs from its neighbors', and publishes the averages by census tract.  We combine the tracts into counties, weighted by the number of squares in each, as its authors [suggest](https://doi.org/10.1017/age.2025.12).  The USDA's categories, such as "highly rugged", are meant for tracts, so we leave them out.  The USDA leaves out the ocean and most of the Great Lakes, but counts many other lakes and some bays as flat ground.  For the two terrain measures, in 37 counties with at least 20% more squares than fit in their land area, we assume that the extra squares are flat water and leave them out.  This nearly doubles Davis County, UT, next to the Great Salt Lake.  We checked 19 of them using elevation data and the Census Bureau's water shapes: average ruggedness was typically about 6% from its true land-only value, down from 17%, but New York County is about 20% too high.  In the counties we don't adjust, water can lower the value by up to about 10%.  Don't compare these with the USDA's 2010 edition, which counted the ocean and the Great Lakes too.  The grid follows latitude and longitude, so its squares get narrower toward the north, and the same terrain scores lower there: very roughly 10% to 15% lower in southern Alaska than in Colorado, and 5% to 10% lower at the Canadian border than in southern Texas.
+
 Note that this "counties.json" does NOT contain a superset of each data source.  For instance the racial/age demographic breakdown provided by "cc-est2025-alldata.csv" is extremely specific (giving race/sex break downs for every age bucket for every year!) but we don't include all of that in counties.json.
 
 Fortunately, it shouldn't be too hard for somebody with some Python experience to modify "create_json.py" to add whatever additional data they might need.
@@ -268,7 +270,7 @@ Fortunately, it shouldn't be too hard for somebody with some Python experience t
 ## How to (Re)Generate
 
 ```Bash
-# Downloads the inputs that aren't in the repo (about 490 MB).  Needed once.
+# Downloads the inputs that aren't in the repo (about 515 MB).  Needed once.
 # It also lists the BLS files you need to save by hand (see source 4).
 $ python download_data.py
 
