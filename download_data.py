@@ -5,7 +5,7 @@ to re-run.
 
   python download_data.py
 
-Downloads about 480 MB:
+Downloads about 490 MB:
   data/tl_2025_us_county/              Census TIGER/Line 2025 county shapefile
   data/cb_2025_us_county_500k/         Census county shapes clipped to the shoreline, 2025
   data/cc-est2019-alldata.csv          Census county population by age/sex/race, 2010-2019
@@ -21,6 +21,7 @@ Downloads about 480 MB:
   data/irs-county-*.csv                IRS county-to-county migration, 2023-2024
   data/census-housing/                 Census building permits since 2000, and housing units since 2010
   data/fema-national-risk-index.csv    FEMA National Risk Index, December 2025
+  data/census-acs/                     Census American Community Survey tables, 2020-2024 (only the counties)
 
 One input can't be downloaded by a script, because bls.gov refuses
 automated downloads: the BLS county labor force files for 2022 onward.
@@ -102,6 +103,30 @@ def download_arcgis(url, path):
 		writer = csv.DictWriter(f, rows[0].keys())
 		writer.writeheader()
 		writer.writerows(rows)
+	os.replace(path + '.part', path)
+
+
+def download_survey_table(url, path):
+	"""
+	Downloads the counties in an American Community Survey table.  They're near
+	the start of the file, so this stops before the many smaller places.
+	"""
+	if os.path.exists(path):
+		print('Already have', path)
+		return
+	print('Downloading', url)
+	lines = []
+	with requests.get(url, headers=kHeaders, timeout=600, stream=True) as r:
+		r.raise_for_status()
+		for line in r.iter_lines(chunk_size=1 << 16):
+			if not lines or line.startswith(b'0500000US'):
+				lines.append(line)
+			elif len(lines) > 1:
+				break  # Past the last county
+		else:
+			raise RuntimeError(f'{url} ended early')
+	with open(path + '.part', 'wb') as f:
+		f.write(b'\n'.join(lines) + b'\n')
 	os.replace(path + '.part', path)
 
 
@@ -215,6 +240,18 @@ if __name__ == '__main__':
 		'https://services.arcgis.com/XG15cJAlne2vxtgt/arcgis/rest/services/National_Risk_Index_Counties/FeatureServer/0',
 		pjoin(kDataDir, 'fema-national-risk-index.csv'),
 	)
+
+	# https://www.census.gov/programs-surveys/acs/data/summary-file.html
+	os.makedirs(pjoin(kDataDir, 'census-acs'), exist_ok=True)
+	for table in [
+		'b01002', 'b04006', 'b05001', 'b05002', 'b07003', 'b08007', 'b08013', 'b08201', 'b08301',
+		'b08303', 'b11001', 'b11005', 'b12001', 'b21001', 'b25010', 'c16001', 'c18108',
+	]:
+		fn = f'acsdt5y2024-{table}.dat'
+		download_survey_table(
+			f'{census}/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/{fn}',
+			pjoin(kDataDir, 'census-acs', fn),
+		)
 
 	missing = [
 		f'laucnty{yy}.xlsx' for yy in ['22', '23', '24', '25']

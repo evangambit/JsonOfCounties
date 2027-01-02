@@ -224,7 +224,11 @@ def insert_metrics(db, catalog, counties, extra):
 	assert set(extra) == set(only_here), f'only in one of metrics.json and database_sources.py: {set(extra) ^ set(only_here)}'
 	for id, values in extra.items():
 		for (date, fips), value in values.items():
-			rows[(only_here[id], date, fips)] = value
+			at = (only_here[id], date, fips)
+			if isinstance(value, tuple):
+				value, low, high = value
+				ranges[at] = { 'low': low, 'high': high }
+			rows[at] = value
 
 	covered = {}
 	dates = {}

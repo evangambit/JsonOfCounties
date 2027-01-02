@@ -5,10 +5,11 @@ build_database.py uses this.
 Each function in kLoaders returns { metric id: { (date, fips): value } }.  The
 ids have to be in metrics.json, without a "json" path.  None means that the
 source lists the county but gives no number; leave out counties that it doesn't
-list.
+list.  A value can also be a tuple, (value, low, high), with the ends of its 95%
+confidence interval.
 """
 
-import csv, os
+import csv, math, os
 
 pjoin = os.path.join
 
@@ -59,6 +60,51 @@ for code, hazard in kHazards.items():
 	kRiskColumns[f'{code}_RISKS'] = f'{hazard}-risk-score'
 	kRiskColumns[f'{code}_EALT'] = f'{hazard}-expected-loss'
 	kRiskColumns[f'{code}_AFREQ'] = f'{hazard}-frequency'
+
+
+# The American Community Survey.  Each measure is the sum of some columns of a
+# table divided by another column: metric -> (table, columns, total).  Add up
+# the group itself, not everyone else: the margins of error come out wrong for
+# a group that's nearly the whole total.
+kSurveyYears = '2020-2024'
+kSurveyShares = {
+	'foreign-born': ('B05002', [13], 1),
+	'noncitizens': ('B05001', [6], 1),
+	'born-in-state': ('B05002', [3], 1),
+	'speak-other-language': ('C16001', list(range(3, 39, 3)), 1),
+	'speak-spanish': ('C16001', [3], 1),
+	'limited-english': ('C16001', list(range(5, 39, 3)), 1),
+	'veterans': ('B21001', [2], 1),
+	'disability': ('C18108', [3, 4, 7, 8, 11, 12], 1),
+	'living-alone': ('B11001', [8], 1),
+	'households-with-children': ('B11005', [2], 1),
+	'never-married': ('B12001', [3, 12], 1),
+	'married': ('B12001', [4, 13], 1),
+	'divorced': ('B12001', [10, 19], 1),
+	'moved-last-year': ('B07003', [7, 10, 13, 16], 1),
+	'commute-over-60-minutes': ('B08303', [12, 13], 1),
+	'commute-drive-alone': ('B08301', [3], 1),
+	'commute-carpool': ('B08301', [4], 1),
+	'commute-transit': ('B08301', [10], 1),
+	'commute-walk': ('B08301', [19], 1),
+	'commute-bike': ('B08301', [18], 1),
+	'work-from-home': ('B08301', [21], 1),
+	'work-outside-county': ('B08007', [4, 5], 1),
+	'work-outside-state': ('B08007', [5], 1),
+	'no-vehicle-households': ('B08201', [2], 1),
+}
+for ancestry, column in {
+	'american': 5, 'arab': 6, 'dutch': 34, 'english': 36, 'finnish': 39, 'french': 40,
+	'german': 42, 'irish': 49, 'italian': 51, 'norwegian': 59, 'polish': 61,
+	'portuguese': 62, 'scottish': 67, 'sub-saharan-african': 73, 'swedish': 89,
+	'west-indian': 94,
+}.items():
+	kSurveyShares[f'ancestry-{ancestry}'] = ('B04006', [column], 1)
+# Measures that are in a table as they are: metric -> (table, column).
+kSurveyValues = {
+	'median-age': ('B01002', 1),
+	'household-size': ('B25010', 1),
+}
 
 
 def to_number(text):
@@ -135,4 +181,84 @@ def get_disaster_risk(counties):
 	assert found == set(counties), set(counties) - found
 	return r
 
-kLoaders = [get_permits, get_housing_units, get_disaster_risk]
+def read_survey_table(table):
+	"""{ fips: { column: (estimate, margin of error) } }.  Either can be None."""
+	r = {}
+	with open(pjoin('data', 'census-acs', f'acsdt5y2024-{table.lower()}.dat'), 'r', encoding='utf-8') as f:
+		for row in csv.DictReader(f, delimiter='|'):
+			r[row['GEO_ID'].removeprefix('0500000US')] = columns = {}
+			for name, estimate in row.items():
+				if name.startswith(f'{table}_E'):
+					margin = float(row[name.replace('_E', '_M')] or 'nan')
+					# Large negative numbers are codes.  This one means that the
+					# estimate is set from other data, so it has no sampling error.
+					if margin == -555555555:
+						margin = 0
+					estimate = float(estimate or 'nan')
+					columns[int(name[-3:])] = (
+						estimate if estimate >= 0 else None, margin if margin >= 0 else None)
+	return r
+
+def add_columns(cells):
+	"""Adds up estimates and their margins of error, as the Census Bureau advises."""
+	if any(estimate is None or margin is None for estimate, margin in cells):
+		return None, None
+	# Of the estimates that are zero, only the largest margin counts.
+	zeros = [margin for estimate, margin in cells if estimate == 0]
+	margins = [margin for estimate, margin in cells if estimate > 0] + ([max(zeros)] if zeros else [])
+	return sum(estimate for estimate, _ in cells), math.hypot(*margins)
+
+def get_survey(counties):
+	tables = {}
+	for table in { t for t, *_ in [*kSurveyShares.values(), *kSurveyValues.values()] } | {'B08013'}:
+		tables[table] = read_survey_table(table)
+		missing = set(counties) - set(tables[table])
+		# Loving County, TX, with under 100 people, has no commute times.
+		assert missing == ({'48301'} if table == 'B08013' else set()), (table, missing)
+
+	def ratio_margin(part_margin, ratio, whole_margin, whole):
+		# The bureau's formula for a share, and its fallback for when that would
+		# be the square root of a negative number.
+		square = part_margin ** 2 - (ratio * whole_margin) ** 2
+		if square < 0:
+			square = part_margin ** 2 + (ratio * whole_margin) ** 2
+		return math.sqrt(square) / whole
+
+	# The published margins are for 90% intervals, and the database has 95% ones.
+	def with_range(value, margin, most=math.inf):
+		if value is None or margin is None:
+			return value
+		margin *= 1.96 / 1.645
+		return round(value, 3), round(max(value - margin, 0), 3), round(min(value + margin, most), 3)
+
+	r = { metric: {} for metric in [*kSurveyShares, *kSurveyValues, 'commute-minutes'] }
+	for fips in counties:
+		at = (kSurveyYears, fips)
+		for metric, (table, columns, total) in kSurveyShares.items():
+			cells = tables[table][fips]
+			part, part_margin = add_columns([cells[c] for c in columns])
+			whole, whole_margin = cells[total]
+			if part is None or whole_margin is None or not whole:
+				r[metric][at] = None
+				continue
+			share = part / whole
+			margin = ratio_margin(part_margin, share, whole_margin, whole)
+			r[metric][at] = with_range(100 * share, 100 * margin, 100)
+		for metric, (table, column) in kSurveyValues.items():
+			r[metric][at] = with_range(*tables[table][fips][column])
+
+		if fips not in tables['B08013']:
+			continue
+		minutes, minutes_margin = tables['B08013'][fips][1]
+		workers, workers_margin = tables['B08303'][fips][1]
+		if minutes is None or minutes_margin is None or not workers:
+			r['commute-minutes'][at] = None
+		else:
+			mean = minutes / workers
+			# The bureau has another formula for averages, but it assumes that the
+			# minutes and the workers vary separately, and gives ranges about 40%
+			# wider than the published ones.  This one comes close to them.
+			r['commute-minutes'][at] = with_range(mean, ratio_margin(minutes_margin, mean, workers_margin, workers))
+	return r
+
+kLoaders = [get_permits, get_housing_units, get_disaster_risk, get_survey]
