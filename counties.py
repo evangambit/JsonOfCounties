@@ -240,7 +240,7 @@ def info(db, args):
 	print(f'{m["name"]} ({m["id"]})\n\n{m["description"]}\n')
 	rows = [('Unit:', m['unit']), ('Dates:', describe_dates(dates)), ('Counties:', f'{m["counties"]:,} of {total:,}')]
 	if has_range:
-		rows.append(('Range:', '95% confidence interval (export --ranges)'))
+		rows.append(('95% CI:', 'available (export --ranges)'))
 	rows += [('Source:', source['name']), ('', source['url'])]
 	if source['terms']:
 		rows.append(('Terms:', source['terms']))
@@ -274,7 +274,7 @@ def show(db, args):
 		interval = f'({format_value(r["low"])} to {format_value(r["high"])})' if r['low'] is not None else ''
 		table.append((r['topic'], r['id'], format_value(r['value']), r['unit'], r['date'], interval))
 	print()
-	print_table([('TOPIC', 'MEASURE', 'VALUE', 'UNIT', 'DATE', 'RANGE')] + table, right=[2])
+	print_table([('TOPIC', 'MEASURE', 'VALUE', 'UNIT', 'DATE', '95% CI')] + table, right=[2])
 
 def export(db, args):
 	metrics = [find_metric(db, id) for id in dict.fromkeys(args.metrics)]
