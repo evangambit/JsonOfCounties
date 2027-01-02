@@ -261,4 +261,33 @@ def get_survey(counties):
 			r['commute-minutes'][at] = with_range(mean, ratio_margin(minutes_margin, mean, workers_margin, workers))
 	return r
 
-kLoaders = [get_permits, get_housing_units, get_disaster_risk, get_survey]
+def get_ruggedness(counties):
+	# Each census tract has the number of grid squares in it, and the mean and
+	# standard deviation of their scores.  That's enough to get both for the
+	# whole county, as if from the squares themselves.
+	totals = {}  # (kind, fips) -> [squares, sum of scores, sum of squared scores]
+	with open(pjoin('data', 'ers-ruggedness.csv'), 'r', encoding='latin-1') as f:
+		for row in csv.DictReader(f):
+			for kind in ['Area', 'Road']:
+				squares = int(row[f'{kind}TRI_Count'])
+				mean, deviation = float(row[f'{kind}TRI_Mean']), float(row[f'{kind}TRI_StdDev'])
+				# CountyFIPS23 has Connecticut's planning regions; CountyFIPS20 doesn't.
+				total = totals.setdefault((kind, row['CountyFIPS23']), [0, 0, 0])
+				total[0] += squares
+				total[1] += squares * mean
+				total[2] += squares * (mean ** 2 + deviation ** 2)
+	found = { fips for _, fips in totals }
+	assert found == set(counties), found ^ set(counties)
+
+	r = { 'terrain-ruggedness': {}, 'terrain-ruggedness-variation': {}, 'road-ruggedness': {} }
+	for (kind, fips), (squares, total, total_squared) in totals.items():
+		at = ('2020', fips)
+		mean = total / squares
+		if kind == 'Road':
+			r['road-ruggedness'][at] = round(mean, 2)
+		else:
+			r['terrain-ruggedness'][at] = round(mean, 2)
+			r['terrain-ruggedness-variation'][at] = round(math.sqrt(total_squared / squares - mean ** 2), 2)
+	return r
+
+kLoaders = [get_permits, get_housing_units, get_disaster_risk, get_survey, get_ruggedness]

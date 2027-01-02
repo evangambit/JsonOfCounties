@@ -21,7 +21,8 @@
   "census-permits": {"name": "Census Bureau, Building Permits Survey, 2000-2025", "url": "https://www.census.gov/construction/bps/"},
   "census-housing-units": {"name": "Census Bureau, Housing Unit Estimates, 2010-2020 and 2020-2025", "url": "https://www.census.gov/programs-surveys/popest.html"},
   "fema-nri": {"name": "FEMA, National Risk Index, version 1.20 (December 2025)", "url": "https://www.fema.gov/flood-maps/products-tools/national-risk-index"},
-  "census-acs": {"name": "Census Bureau, American Community Survey, 2020-2024", "url": "https://www.census.gov/programs-surveys/acs/"}
+  "census-acs": {"name": "Census Bureau, American Community Survey, 2020-2024", "url": "https://www.census.gov/programs-surveys/acs/"},
+  "usda-ruggedness": {"name": "USDA Economic Research Service, Area and Road Ruggedness Scales, 2020", "url": "https://www.ers.usda.gov/data-products/area-and-road-ruggedness-scales"}
 },
 "metrics": [
   {
@@ -2635,6 +2636,33 @@
     "description": "Percent of households that have no car, truck or van at home.",
     "notes": "A survey average over 2020 to 2024. The range is approximate, can be wide in small counties, and is too narrow where the value is 0.",
     "source": "census-acs"
+  },
+  {
+    "id": "terrain-ruggedness",
+    "name": "Terrain ruggedness",
+    "topic": "geography",
+    "unit": "meters",
+    "description": "How hilly or mountainous the county is: how much the elevation differs between neighboring spots about 200 meters apart, averaged over the county. 0 is flat.",
+    "notes": "Not the county's elevation: a high plateau scores low. Each score combines the differences from up to eight neighbors, so it's bigger than a typical single difference. Tall buildings can count as terrain, and some lakes count as flat ground. In Alaska the squares are narrower, which makes scores lower than the same terrain would get farther south. The elevations are from 2010 or earlier.",
+    "source": "usda-ruggedness"
+  },
+  {
+    "id": "terrain-ruggedness-variation",
+    "name": "Terrain ruggedness: variation",
+    "topic": "geography",
+    "unit": "meters",
+    "description": "How much ruggedness varies within the county (the standard deviation of its scores). High where flat land and mountains are in the same county.",
+    "notes": "Tends to be higher where terrain-ruggedness is higher. Tall buildings can count as terrain, and some lakes count as flat ground. In Alaska the squares are narrower, which makes scores lower than the same terrain would get farther south. The elevations are from 2010 or earlier.",
+    "source": "usda-ruggedness"
+  },
+  {
+    "id": "road-ruggedness",
+    "name": "Road ruggedness",
+    "topic": "geography",
+    "unit": "meters",
+    "description": "How hilly the land along the county's roads is. Like terrain-ruggedness, but only counts spots with a road, and only compares them with neighbors that have one too.",
+    "notes": "Usually lower than terrain-ruggedness, partly because it compares each spot with fewer neighbors, so don't subtract one from the other. It doesn't measure how steep the roads are. Tall buildings can count as terrain. In Alaska the squares are narrower, which makes scores lower than the same terrain would get farther south. The elevations are from 2010 or earlier, and the roads from 2024.",
+    "source": "usda-ruggedness"
   }
 ]
 }

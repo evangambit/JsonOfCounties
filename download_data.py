@@ -5,7 +5,7 @@ to re-run.
 
   python download_data.py
 
-Downloads about 490 MB:
+Downloads about 515 MB:
   data/tl_2025_us_county/              Census TIGER/Line 2025 county shapefile
   data/cb_2025_us_county_500k/         Census county shapes clipped to the shoreline, 2025
   data/cc-est2019-alldata.csv          Census county population by age/sex/race, 2010-2019
@@ -14,6 +14,7 @@ Downloads about 490 MB:
   data/gazetteer/                      Census Gazetteer: centers of places, towns and zip codes
   data/covid-vaccinations-monthly.csv  CDC county vaccination rates, first day of each month
   data/ers-*.csv                       USDA county education, poverty, unemployment and rural-urban codes
+  data/ers-ruggedness.csv              USDA terrain ruggedness by census tract, 2020
   data/chr-analytic-data-2025.csv      County Health Rankings, 2025
   data/fatal-police-shootings-data-v2.csv   Washington Post fatal police shootings, 2015-2024
   data/2024_US_County_Level_Presidential_Results.csv
@@ -186,6 +187,12 @@ if __name__ == '__main__':
 		('ers-rural-urban-codes.csv', '5768/2023-rural-urban-continuum-codes.csv'),
 	]:
 		download_file(f'{ers}/{path}', pjoin(kDataDir, fn))
+
+	# https://www.ers.usda.gov/data-products/area-and-road-ruggedness-scales
+	download_file(
+		f'{ers}/5414/2020-area-and-road-ruggedness-scales.csv',
+		pjoin(kDataDir, 'ers-ruggedness.csv'),
+	)
 
 	download_file(
 		'https://www.countyhealthrankings.org/sites/default/files/media/document/analytic_data2025.csv',
