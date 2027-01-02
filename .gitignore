@@ -12,6 +12,8 @@ data/fatal-police-shootings-data-v2.csv
 data/2024_US_County_Level_Presidential_Results.csv
 data/zillow-*.csv
 data/irs-county-*.csv
+data/census-housing/
+data/fema-*.csv
 *.part
 
 # Built by build_database.py, and too big for the repo

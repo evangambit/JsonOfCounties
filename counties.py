@@ -10,7 +10,7 @@ Looks things up in counties.db, a database of US counties.
 
 Add --help to any of these for its options.  This only needs Python (3.8 or
 later).  It uses the counties.db next to this file; if there isn't one, it
-downloads it (about 40 MB).
+downloads it (about 50 MB).
 """
 
 import argparse, csv, errno, gzip, json, os, re, shutil, sqlite3, sys, unicodedata, urllib.request, zlib

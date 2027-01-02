@@ -17,7 +17,10 @@
   "census-cbp": {"name": "Census Bureau, County Business Patterns, 2023", "url": "https://www.census.gov/programs-surveys/cbp.html"},
   "chr": {"name": "County Health Rankings & Roadmaps, 2025 release", "url": "https://www.countyhealthrankings.org"},
   "zillow": {"name": "Zillow Group (Data Provided by Zillow Group)", "url": "https://www.zillow.com/research/data/", "terms": "Zillow's data, not public domain; subject to Zillow's terms of use. Check them before using it commercially."},
-  "irs-migration": {"name": "IRS Statistics of Income, U.S. Population Migration Data, 2023-2024", "url": "https://www.irs.gov/statistics/soi-tax-stats-migration-data"}
+  "irs-migration": {"name": "IRS Statistics of Income, U.S. Population Migration Data, 2023-2024", "url": "https://www.irs.gov/statistics/soi-tax-stats-migration-data"},
+  "census-permits": {"name": "Census Bureau, Building Permits Survey, 2000-2025", "url": "https://www.census.gov/construction/bps/"},
+  "census-housing-units": {"name": "Census Bureau, Housing Unit Estimates, 2010-2020 and 2020-2025", "url": "https://www.census.gov/programs-surveys/popest.html"},
+  "fema-nri": {"name": "FEMA, National Risk Index, version 1.20 (December 2025)", "url": "https://www.fema.gov/flood-maps/products-tools/national-risk-index"}
 },
 "metrics": [
   {
@@ -1641,6 +1644,609 @@
     "source": "irs-migration",
     "json": "migration/stayed/income",
     "date": "2023-2024"
+  },
+  {
+    "id": "housing-units",
+    "name": "Housing units",
+    "topic": "housing",
+    "unit": "homes",
+    "description": "Houses, apartments and other homes on July 1, occupied or not.",
+    "notes": "Don't compare years before 2020 with years from 2020 on: they're based on different censuses, and a third of counties change by more than 5% between 2019 and 2020, mostly downward. Connecticut's planning regions and two Alaska census areas (Chugach and Copper River) only have data from 2020 on.",
+    "source": "census-housing-units"
+  },
+  {
+    "id": "homes-permitted",
+    "name": "Homes permitted",
+    "topic": "housing",
+    "unit": "homes",
+    "description": "New homes that got a building permit during the year, counting every home in an apartment building.",
+    "notes": "Permits are not finished homes: a few are never built. Includes the Census Bureau's estimates for permit offices that didn't report. Counties with no permit offices have no value, which does not mean zero. In New Mexico, many permits aren't assigned to a county (about a third of homes since 2022, and 6% to 20% in earlier years), so its counties' numbers are too low. Some counties start later than 2000; Connecticut starts in 2023.",
+    "source": "census-permits"
+  },
+  {
+    "id": "homes-permitted-single-family",
+    "name": "Single-family homes permitted",
+    "topic": "housing",
+    "unit": "homes",
+    "description": "New single-family houses that got a building permit during the year.",
+    "notes": "Permits are not finished homes: a few are never built. Includes the Census Bureau's estimates for permit offices that didn't report. Counties with no permit offices have no value, which does not mean zero. In New Mexico, many permits aren't assigned to a county (about a third of homes since 2022, and 6% to 20% in earlier years), so its counties' numbers are too low. Some counties start later than 2000; Connecticut starts in 2023.",
+    "source": "census-permits"
+  },
+  {
+    "id": "homes-permitted-2-to-4-units",
+    "name": "Homes permitted in buildings with 2 to 4",
+    "topic": "housing",
+    "unit": "homes",
+    "description": "New homes that got a building permit during the year, in buildings with two to four homes.",
+    "notes": "Permits are not finished homes: a few are never built. Includes the Census Bureau's estimates for permit offices that didn't report. Counties with no permit offices have no value, which does not mean zero. In New Mexico, many permits aren't assigned to a county (about a third of homes since 2022, and 6% to 20% in earlier years), so its counties' numbers are too low. Some counties start later than 2000; Connecticut starts in 2023.",
+    "source": "census-permits"
+  },
+  {
+    "id": "homes-permitted-5-plus-units",
+    "name": "Homes permitted in buildings with 5 or more",
+    "topic": "housing",
+    "unit": "homes",
+    "description": "New homes that got a building permit during the year, in buildings with five or more homes.",
+    "notes": "Permits are not finished homes: a few are never built. Includes the Census Bureau's estimates for permit offices that didn't report. Counties with no permit offices have no value, which does not mean zero. In New Mexico, many permits aren't assigned to a county (about a third of homes since 2022, and 6% to 20% in earlier years), so its counties' numbers are too low. Some counties start later than 2000; Connecticut starts in 2023.",
+    "source": "census-permits"
+  },
+  {
+    "id": "homes-permitted-value",
+    "name": "Construction cost of permitted homes",
+    "topic": "housing",
+    "unit": "dollars",
+    "description": "Total construction cost given on the building permits for new homes during the year.",
+    "notes": "Leaves out land. Not adjusted for inflation. Permits are not finished homes: a few are never built. Includes the Census Bureau's estimates for permit offices that didn't report. Counties with no permit offices have no value, which does not mean zero. In New Mexico, many permits aren't assigned to a county (about a third of homes since 2022, and 6% to 20% in earlier years), so its counties' numbers are too low. Some counties start later than 2000; Connecticut starts in 2023.",
+    "source": "census-permits"
+  },
+  {
+    "id": "disaster-risk-score",
+    "name": "Natural disaster risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for risk from 18 natural hazards together, from 0 (lowest) to 100 (highest). Combines expected losses with social vulnerability and community resilience.",
+    "notes": "Based on total losses, not losses per person, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "disaster-expected-loss",
+    "name": "Expected yearly loss from natural disasters",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from 18 natural hazards: damage to buildings and farms, plus deaths and injuries counted as money.",
+    "notes": "In December 2024 dollars. Counts each death, or ten injuries, as $13.7 million. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "disaster-expected-loss-buildings",
+    "name": "Expected yearly building damage from natural disasters",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average damage to buildings expected in a year from natural hazards.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "disaster-expected-loss-agriculture",
+    "name": "Expected yearly farm losses from natural disasters",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss of crops and livestock expected in a year from natural hazards.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "disaster-expected-deaths",
+    "name": "Expected yearly deaths from natural disasters",
+    "topic": "disasters",
+    "unit": "deaths",
+    "description": "Average deaths expected in a year from natural hazards, with ten injuries counted as one death.",
+    "notes": "FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "social-vulnerability",
+    "name": "Social vulnerability",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How vulnerable the county's residents are to disasters because of their social circumstances, from 0 (least) to 100 (most).",
+    "notes": "FEMA derives this from Census data.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "community-resilience",
+    "name": "Community resilience",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How well the county could prepare for and recover from disasters, from 0 (worst) to 100 (best).",
+    "notes": "From the University of South Carolina's Baseline Resilience Indicators for Communities, as modified by FEMA.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "avalanche-risk-score",
+    "name": "Avalanche risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for avalanche risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "No value where avalanches can't happen, which is most counties. Based on total losses, not losses per person. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "avalanche-expected-loss",
+    "name": "Expected yearly loss: avalanche",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from avalanche, including deaths and injuries counted as money.",
+    "notes": "No value where avalanches can't happen, which is most counties. In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "avalanche-frequency",
+    "name": "Avalanche frequency",
+    "topic": "disasters",
+    "unit": "events per year",
+    "description": "Avalanches that caused losses, per year.",
+    "notes": "No value where avalanches can't happen, which is most counties. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "coastal-flooding-risk-score",
+    "name": "Coastal flooding risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for coastal flooding risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "No value for counties away from the coast. Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "coastal-flooding-expected-loss",
+    "name": "Expected yearly loss: coastal flooding",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from coastal flooding, including deaths and injuries counted as money.",
+    "notes": "No value for counties away from the coast. In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "coastal-flooding-frequency",
+    "name": "Coastal flooding frequency",
+    "topic": "disasters",
+    "unit": "events per year",
+    "description": "Modeled number of coastal floods per year, including high-tide flooding.",
+    "notes": "No value for counties away from the coast. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "cold-wave-risk-score",
+    "name": "Cold wave risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for cold wave risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "cold-wave-expected-loss",
+    "name": "Expected yearly loss: cold wave",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from cold wave, including deaths and injuries counted as money.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "cold-wave-frequency",
+    "name": "Cold wave frequency",
+    "topic": "disasters",
+    "unit": "days per year",
+    "description": "Days per year with a cold wave.",
+    "notes": "FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "drought-risk-score",
+    "name": "Drought risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for drought risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "Losses only include farms. Based on total losses, not losses per person. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "drought-expected-loss",
+    "name": "Expected yearly loss: drought",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average farm losses expected in a year from drought.",
+    "notes": "Losses only include farms. In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "drought-frequency",
+    "name": "Drought frequency",
+    "topic": "disasters",
+    "unit": "days per year",
+    "description": "Days per year of extreme or exceptional drought, as the U.S. Drought Monitor rates it.",
+    "notes": "FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "earthquake-risk-score",
+    "name": "Earthquake risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for earthquake risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "earthquake-expected-loss",
+    "name": "Expected yearly loss: earthquake",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from earthquake, including deaths and injuries counted as money.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "earthquake-frequency",
+    "name": "Earthquake frequency",
+    "topic": "disasters",
+    "unit": "chance per year",
+    "description": "Chance each year of an earthquake strong enough for at least minor damage, as a fraction (0.01 is 1%).",
+    "notes": "FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "hail-risk-score",
+    "name": "Hail risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for hail risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "hail-expected-loss",
+    "name": "Expected yearly loss: hail",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from hail, including deaths and injuries counted as money.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "hail-frequency",
+    "name": "Hail frequency",
+    "topic": "disasters",
+    "unit": "events per year",
+    "description": "Hail storms per year.",
+    "notes": "Partly based on events in the surrounding area, so it can differ from a count within the county. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "heat-wave-risk-score",
+    "name": "Heat wave risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for heat wave risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "No value for Alaska, where FEMA doesn't have enough data. Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "heat-wave-expected-loss",
+    "name": "Expected yearly loss: heat wave",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from heat wave, including deaths and injuries counted as money.",
+    "notes": "No value for Alaska, where FEMA doesn't have enough data. In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "heat-wave-frequency",
+    "name": "Heat wave frequency",
+    "topic": "disasters",
+    "unit": "days per year",
+    "description": "Days per year with a heat wave.",
+    "notes": "No value for Alaska, where FEMA doesn't have enough data. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "hurricane-risk-score",
+    "name": "Hurricane risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for hurricane risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "No value where FEMA says hurricanes don't apply. Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "hurricane-expected-loss",
+    "name": "Expected yearly loss: hurricane",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from hurricane, including deaths and injuries counted as money.",
+    "notes": "No value where FEMA says hurricanes don't apply. In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "hurricane-frequency",
+    "name": "Hurricane frequency",
+    "topic": "disasters",
+    "unit": "events per year",
+    "description": "Hurricanes and tropical storms per year.",
+    "notes": "No value where FEMA says hurricanes don't apply. Partly based on events in the surrounding area, so it can differ from a count within the county. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "ice-storm-risk-score",
+    "name": "Ice storm risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for ice storm risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "No value where FEMA says ice storms don't apply. Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "ice-storm-expected-loss",
+    "name": "Expected yearly loss: ice storm",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from ice storm, including deaths and injuries counted as money.",
+    "notes": "No value where FEMA says ice storms don't apply. In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "ice-storm-frequency",
+    "name": "Ice storm frequency",
+    "topic": "disasters",
+    "unit": "days per year",
+    "description": "Days per year with an ice storm: freezing rain that leaves at least 0.25 inches of ice.",
+    "notes": "No value where FEMA says ice storms don't apply. Partly based on events in the surrounding area, so it can differ from a count within the county. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "inland-flooding-risk-score",
+    "name": "Inland flooding risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for inland flooding risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "inland-flooding-expected-loss",
+    "name": "Expected yearly loss: inland flooding",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from inland flooding, including deaths and injuries counted as money.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "inland-flooding-frequency",
+    "name": "Inland flooding frequency",
+    "topic": "disasters",
+    "unit": "days per year",
+    "description": "Days per year with flooding from rivers, streams or heavy rain.",
+    "notes": "FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "landslide-risk-score",
+    "name": "Landslide risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for landslide risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "landslide-expected-loss",
+    "name": "Expected yearly loss: landslide",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from landslide, including deaths and injuries counted as money.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "landslide-frequency",
+    "name": "Landslide frequency",
+    "topic": "disasters",
+    "unit": "events per year",
+    "description": "Landslides per year.",
+    "notes": "FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "lightning-risk-score",
+    "name": "Lightning risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for lightning risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "lightning-expected-loss",
+    "name": "Expected yearly loss: lightning",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from lightning, including deaths and injuries counted as money.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "lightning-frequency",
+    "name": "Lightning frequency",
+    "topic": "disasters",
+    "unit": "days per year",
+    "description": "Days per year with a lightning strike.",
+    "notes": "FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "strong-wind-risk-score",
+    "name": "Strong wind risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for strong wind risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "strong-wind-expected-loss",
+    "name": "Expected yearly loss: strong wind",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from strong wind, including deaths and injuries counted as money.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "strong-wind-frequency",
+    "name": "Strong wind frequency",
+    "topic": "disasters",
+    "unit": "events per year",
+    "description": "Times per year with damaging winds over 58 miles per hour, often from thunderstorms.",
+    "notes": "Partly based on events in the surrounding area, so it can differ from a count within the county. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "tornado-risk-score",
+    "name": "Tornado risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for tornado risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "tornado-expected-loss",
+    "name": "Expected yearly loss: tornado",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from tornado, including deaths and injuries counted as money.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "tornado-frequency",
+    "name": "Tornado frequency",
+    "topic": "disasters",
+    "unit": "events per year",
+    "description": "Tornadoes per year.",
+    "notes": "Partly based on events in the surrounding area, so it can differ from a count within the county. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "tsunami-risk-score",
+    "name": "Tsunami risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for tsunami risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "No value where tsunamis can't happen, or where FEMA doesn't have enough data, such as the Atlantic and Gulf coasts. Based on total losses, not losses per person. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "tsunami-expected-loss",
+    "name": "Expected yearly loss: tsunami",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from tsunami, including deaths and injuries counted as money.",
+    "notes": "No value where tsunamis can't happen, or where FEMA doesn't have enough data, such as the Atlantic and Gulf coasts. In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "tsunami-frequency",
+    "name": "Tsunami frequency",
+    "topic": "disasters",
+    "unit": "events per year",
+    "description": "Tsunamis per year, combining past events and models.",
+    "notes": "No value where tsunamis can't happen, or where FEMA doesn't have enough data, such as the Atlantic and Gulf coasts. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "volcano-risk-score",
+    "name": "Volcano risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for volcano risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "No value where FEMA says volcanoes don't apply. Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "volcano-expected-loss",
+    "name": "Expected yearly loss: volcano",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from volcano, including deaths and injuries counted as money.",
+    "notes": "No value where FEMA says volcanoes don't apply. In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "volcano-frequency",
+    "name": "Volcano frequency",
+    "topic": "disasters",
+    "unit": "events per year",
+    "description": "Volcanic eruptions per year that could affect the county.",
+    "notes": "No value where FEMA says volcanoes don't apply. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "wildfire-risk-score",
+    "name": "Wildfire risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for wildfire risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "Based on total losses, not losses per person. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "wildfire-expected-loss",
+    "name": "Expected yearly loss: wildfire",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from wildfire, including deaths and injuries counted as money.",
+    "notes": "In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "wildfire-frequency",
+    "name": "Wildfire frequency",
+    "topic": "disasters",
+    "unit": "chance per year",
+    "description": "Chance each year that a large wildfire burns a given place in the county, as a fraction (0.01 is 1%).",
+    "notes": "FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "winter-weather-risk-score",
+    "name": "Winter weather risk score",
+    "topic": "disasters",
+    "unit": "percentile",
+    "description": "How the county ranks for winter weather risk, from 0 (no expected loss) to 100 (highest).",
+    "notes": "No value where FEMA says winter weather doesn't apply. Based on total losses, so counties with more people and buildings tend to score higher. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "winter-weather-expected-loss",
+    "name": "Expected yearly loss: winter weather",
+    "topic": "disasters",
+    "unit": "dollars",
+    "description": "Average loss expected in a year from winter weather, including deaths and injuries counted as money.",
+    "notes": "No value where FEMA says winter weather doesn't apply. In December 2024 dollars. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
+  },
+  {
+    "id": "winter-weather-frequency",
+    "name": "Winter weather frequency",
+    "topic": "disasters",
+    "unit": "days per year",
+    "description": "Days per year with a winter storm of snow, sleet or freezing rain.",
+    "notes": "No value where FEMA says winter weather doesn't apply. Partly based on events in the surrounding area, so it can differ from a count within the county. FEMA means this for broad comparisons, not as an exact measure of risk. Dated by its release; the records behind it go back decades.",
+    "source": "fema-nri"
   }
 ]
 }

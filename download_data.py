@@ -1,11 +1,11 @@
 """
-Downloads the input files that create_json.py needs but that aren't kept
+Downloads the input files that create_json.py and build_database.py need but that aren't kept
 in the repository.  Files that already exist are skipped, so this is safe
 to re-run.
 
   python download_data.py
 
-Downloads about 450 MB:
+Downloads about 480 MB:
   data/tl_2025_us_county/              Census TIGER/Line 2025 county shapefile
   data/cb_2025_us_county_500k/         Census county shapes clipped to the shoreline, 2025
   data/cc-est2019-alldata.csv          Census county population by age/sex/race, 2010-2019
@@ -19,6 +19,8 @@ Downloads about 450 MB:
   data/2024_US_County_Level_Presidential_Results.csv
   data/zillow-*.csv                    Zillow home values and rents (updated monthly)
   data/irs-county-*.csv                IRS county-to-county migration, 2023-2024
+  data/census-housing/                 Census building permits since 2000, and housing units since 2010
+  data/fema-national-risk-index.csv    FEMA National Risk Index, December 2025
 
 One input can't be downloaded by a script, because bls.gov refuses
 automated downloads: the BLS county labor force files for 2022 onward.
@@ -27,7 +29,7 @@ county, YYYY annual averages", XLSX) as data/bls/laucnty22.xlsx,
 laucnty23.xlsx, and so on.
 """
 
-import io, os, zipfile
+import csv, io, os, zipfile
 
 import requests
 
@@ -66,6 +68,40 @@ def download_file(url, path):
 	content = download(url)
 	with open(path + '.part', 'wb') as f:
 		f.write(content)
+	os.replace(path + '.part', path)
+
+def download_arcgis(url, path):
+	"""Downloads every row of an ArcGIS table, without shapes, as a CSV."""
+	if os.path.exists(path):
+		print('Already have', path)
+		return
+	print('Downloading', url)
+	r = requests.get(url + '/query', headers=kHeaders, timeout=600, params={
+		'where': '1=1', 'returnCountOnly': 'true', 'f': 'json',
+	})
+	r.raise_for_status()
+	count = r.json()
+	if 'error' in count:
+		raise RuntimeError(count['error'])
+	rows = []
+	while True:
+		r = requests.get(url + '/query', headers=kHeaders, timeout=600, params={
+			'where': '1=1', 'outFields': '*', 'returnGeometry': 'false',
+			'orderByFields': 'OBJECTID', 'resultOffset': len(rows), 'f': 'json',
+		})
+		r.raise_for_status()
+		page = r.json()
+		if 'error' in page:
+			raise RuntimeError(page['error'])
+		rows += [f['attributes'] for f in page['features']]
+		if not page.get('exceededTransferLimit'):
+			break
+	if len(rows) != count['count']:
+		raise RuntimeError(f"Got {len(rows)} of {count['count']} rows from {url}")
+	with open(path + '.part', 'w', newline='', encoding='utf-8') as f:
+		writer = csv.DictWriter(f, rows[0].keys())
+		writer.writeheader()
+		writer.writerows(rows)
 	os.replace(path + '.part', path)
 
 
@@ -158,6 +194,27 @@ if __name__ == '__main__':
 			f'https://www.irs.gov/pub/irs-soi/county{direction}flow2324.csv',
 			pjoin(kDataDir, f'irs-county-{direction}flow-2023-2024.csv'),
 		)
+
+	# Annual building permits, https://www.census.gov/construction/bps/
+	housing = pjoin(kDataDir, 'census-housing')
+	os.makedirs(housing, exist_ok=True)
+	for year in range(2000, 2026):
+		download_file(f'{census}/econ/bps/County/co{year}a.txt', pjoin(housing, f'co{year}a.txt'))
+	popest = f'{census}/programs-surveys/popest'
+	download_file(
+		f'{popest}/datasets/2010-2020/housing/HU-EST2020_ALL.csv',
+		pjoin(housing, 'HU-EST2020_ALL.csv'),
+	)
+	download_file(
+		f'{popest}/tables/2020-2025/housing/totals/CO-EST2025-HU.xlsx',
+		pjoin(housing, 'CO-EST2025-HU.xlsx'),
+	)
+
+	# https://www.fema.gov/flood-maps/products-tools/national-risk-index
+	download_arcgis(
+		'https://services.arcgis.com/XG15cJAlne2vxtgt/arcgis/rest/services/National_Risk_Index_Counties/FeatureServer/0',
+		pjoin(kDataDir, 'fema-national-risk-index.csv'),
+	)
 
 	missing = [
 		f'laucnty{yy}.xlsx' for yy in ['22', '23', '24', '25']
